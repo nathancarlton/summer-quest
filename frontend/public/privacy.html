@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Summer Quest · Privacy</title>
+  <style>
+    body { font: 17px/1.55 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; color: #1f1b2e; background: #fff8ef; margin: 0; }
+    main { max-width: 680px; margin: 0 auto; padding: 40px 20px 64px; }
+    h1 { font-size: 1.9rem; margin: 0 0 4px; }
+    h2 { font-size: 1.15rem; margin: 28px 0 8px; }
+    p, li { margin: 0 0 10px; }
+    .muted { color: #6b6480; }
+    a { color: #6d3fd1; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>🗺️ Summer Quest privacy notice</h1>
+  <p class="muted">Last updated November 27, 2026</p>
+
+  <p>Summer Quest is a small, non-commercial learning game made by a family for
+  their kids and friends. This page explains what the game stores and why.</p>
+
+  <h2>What the game stores</h2>
+  <ul>
+    <li><strong>A player name</strong> the child chooses (a first name or nickname is fine).</li>
+    <li><strong>Favorites</strong> such as a favorite animal, food, color, or sport. The
+      list is deliberately impersonal: things and places, never people.</li>
+    <li><strong>Game progress</strong>: answers, scores, XP, streaks, badges, and the
+      questions already seen, so sessions can adapt and avoid repeats.</li>
+    <li><strong>A secret password</strong>, stored only as a salted hash.</li>
+    <li><strong>If a Google account is connected</strong>: Google's stable account
+      identifier and the account's email address, used solely to recognize the
+      player at sign-in. The game never sees a Google password and requests no
+      access to Gmail, Drive, contacts, or anything beyond basic sign-in.</li>
+    <li><strong>A short activity trail</strong> (sign-in and sign-out times, quests
+      started and finished) that the family's parent can view.</li>
+  </ul>
+
+  <h2>What it is used for</h2>
+  <p>Only to run the game: personalizing questions, tracking progress, showing the
+  family leaderboard, and letting a parent see how play is going. There are no
+  ads, no analytics trackers, and nothing is sold or shared for marketing.</p>
+
+  <h2>Services that process data</h2>
+  <ul>
+    <li><strong>Hosting</strong>: the web app runs on Vercel, the game server on Render,
+      and the database on Supabase (Postgres).</li>
+    <li><strong>AI grading and question writing</strong>: question text, the impersonal
+      favorites, and a child's written answers are sent to the MiniMax API to
+      generate questions and grade short answers. Names, emails, and passwords
+      are never included.</li>
+    <li><strong>Google sign-in</strong>: handled by Google Identity Services when a
+      family chooses to use it.</li>
+    <li><strong>Family Phone</strong> voice calls travel directly between the two
+      players' devices and are not recorded or stored.</li>
+  </ul>
+
+  <h2>Children</h2>
+  <p>The game is designed for kids and is set up by a parent or guardian, who can
+  review a child's activity, reset passwords, rename or combine profiles, and
+  ask for a profile to be removed.</p>
+
+  <h2>Deleting data or asking questions</h2>
+  <p>Email <a href="mailto:soundbed.us@gmail.com">soundbed.us@gmail.com</a> to have a
+  player's profile, progress, and any connected Google identifier deleted, or
+  with any question about this notice.</p>
+</main>
+</body>
+</html>
