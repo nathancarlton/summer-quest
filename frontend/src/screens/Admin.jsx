@@ -60,6 +60,8 @@ function describe(e) {
       return ['🔐', 'Created their secret password']
     case 'secret_changed':
       return ['🔐', 'Changed their secret password']
+    case 'google_linked':
+      return ['🔗', `Connected a Google account${d.email ? ` (${d.email})` : ''}`]
     case 'logout':
       return ['👋', 'Signed out']
     default:
@@ -77,6 +79,7 @@ function Session({ s }) {
             ? time(s.start)
             : `${time(s.start)} – ${time(s.end)}`}
           {s.minutes > 0 && ` · ${s.minutes} min`}
+          {s.via === 'google' && ' · via Google'}
           {!s.signed_out && ' · still open'}
         </span>
       </div>

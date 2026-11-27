@@ -1,7 +1,14 @@
 import FontPicker from '../FontPicker.jsx'
+import GoogleButton, { googleEnabled } from '../GoogleButton.jsx'
 import ThemePicker from '../ThemePicker.jsx'
 
-export default function PickPlayer({ roster, onPick, onNew, onAdmin }) {
+const loginTag = (p) => {
+  if (p.has_secret) return '🔐'
+  if (p.has_google) return 'via Google'
+  return '✨ set up'
+}
+
+export default function PickPlayer({ roster, notice, onPick, onNew, onGoogle, onAdmin }) {
   return (
     <div className="shell center">
       <h1 className="logo">🗺️ Summer Quest</h1>
@@ -11,12 +18,21 @@ export default function PickPlayer({ roster, onPick, onNew, onAdmin }) {
           {roster.map((p) => (
             <button key={p.id} className="btn player-row" onClick={() => onPick(p)}>
               <span className="player-name">{p.name}</span>
-              <span className="player-meta">{p.has_secret ? '🔐' : '✨ set up'}</span>
+              <span className="player-meta">{loginTag(p)}</span>
             </button>
           ))}
           <button className="btn ghost" onClick={onNew}>
             ✨ New adventurer
           </button>
+          {googleEnabled() && (
+            <>
+              <div className="or-row">
+                <span>or</span>
+              </div>
+              <GoogleButton onCredential={onGoogle} />
+            </>
+          )}
+          {notice && <p className="hint-box">{notice}</p>}
         </div>
       </div>
       <div className="foot-row">

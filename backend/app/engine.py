@@ -165,9 +165,11 @@ def public_player(p):
     """Profile + everything the frontend needs pre-computed (level, badges,
     active-session state — bundled here so the home screen renders the right
     call-to-action in one fetch, with no start/resume button flicker).
-    Auth internals are stripped; only a has_secret flag goes out."""
+    Auth internals are stripped; only has_secret / has_google flags go out
+    (plus the linked Google email, so the owner can see which account)."""
     p = _normalize(dict(p))
     p["has_secret"] = bool(p.pop("secret_hash", None))
+    p["has_google"] = bool(p.pop("google_sub", None))
     p.pop("secret_hint", None)
     p.pop("auth_gen", None)
     p.pop("merge_offer", None)  # surfaces only via the quest-complete payload
@@ -191,7 +193,51 @@ def public_player(p):
     return p
 
 
-# ─── Secrets + auth tokens ───────────────────────────────────────────────────
+# ─── Secrets, Google links + auth tokens ─────────────────────────────────────
+
+def is_protected(p):
+    """Does this player have a login method (secret password and/or a linked
+    Google account)? If so every player-scoped endpoint demands a token.
+    Players with neither (CLI imports, pre-auth profiles) stay open until
+    their first web login sets one — that's the door the app closes."""
+    return bool(p.get("secret_hash") or p.get("google_sub"))
+
+
+def _google_key(sub):
+    return f"google:{sub}"
+
+
+def player_for_google(sub):
+    """The player linked to a Google account (by its stable `sub`), or None.
+    The google:{sub} index is checked against the player record so a stale
+    pointer (retired profile) never logs anyone in."""
+    pid = storage.get_json(_google_key(sub))
+    if not pid:
+        return None
+    p = get_player(pid)
+    if p is None or p.get("google_sub") != sub:
+        storage.store.delete(_google_key(sub))
+        return None
+    return p
+
+
+def link_google(p, ident):
+    """Attach a Google account to this player — one account ↔ one player.
+    Doesn't bump auth_gen: adding a login method shouldn't sign the kid out
+    of their other devices (unlike changing the password)."""
+    sub = ident["sub"]
+    other = player_for_google(sub)
+    if other and other["id"] != p["id"]:
+        raise ValueError("that Google account already belongs to another player")
+    if p.get("google_sub") and p["google_sub"] != sub:
+        raise ValueError("this player is already linked to a different Google account")
+    p["google_sub"] = sub
+    p["google_email"] = ident.get("email", "")
+    save_player(p)
+    storage.set_json(_google_key(sub), p["id"])
+    log_activity(p, "google_linked", {"email": p["google_email"]})
+    return p
+
 
 def set_secret(p, secret, hint):
     """Set (or change) a player's secret password + hint, invalidating any
@@ -989,6 +1035,10 @@ def accept_merge(p):
     for k, v in src["prefs"].items():
         p["prefs"].setdefault(k, v)
     p.pop("merge_offer", None)
+    if src.get("google_sub") and not p.get("google_sub"):
+        p["google_sub"] = src["google_sub"]
+        p["google_email"] = src.get("google_email", "")
+        storage.set_json(_google_key(src["google_sub"]), p["id"])
     save_player(p)
 
     # The old profile's story joins this player's history, oldest first.
@@ -1507,6 +1557,10 @@ def activity_sessions(days=14):
                     "start": e["ts"],
                     "end": e["ts"],
                     "signed_out": False,
+                    # How they got in: "google" or "password" for a real
+                    # sign-in; None when a saved token let them walk back in.
+                    "via": ((e.get("detail") or {}).get("method") or "password")
+                    if e["kind"] == "login" else None,
                     "events": [],
                 }
             current["end"] = e["ts"]
@@ -1573,6 +1627,7 @@ def ingest_cli_progress(profile, session_summary):
     existing = get_player(pid)
     if existing:
         for k in ("secret_hash", "secret_hint", "auth_gen", "active_quest",
+                  "google_sub", "google_email",
                   "sparks", "stickers", "expedition_wanted", "last_seen"):
             if k in existing and k not in profile:
                 profile[k] = existing[k]

@@ -64,6 +64,7 @@ First run asks for the learner's name and creates their profile (one profile per
 | `MINIMAX_MODEL` | `MiniMax-M3` | Any MiniMax chat model |
 | `SYNC_URL` | blank | Backend base URL for CLI sync. Blank = sync disabled. |
 | `SYNC_TOKEN` | blank | Bearer token for the backend (also protects `GET /api/v1/reports`) |
+| `GOOGLE_CLIENT_ID` | blank | Backend only: OAuth client ID that turns on "Sign in with Google" (see [Google sign-in](#google-sign-in-optional)) |
 | `QUESTIONS_PER_SESSION` | `10` | Session length |
 | `LA_RATIO` | `0.7` | Language arts share of each session |
 | `QUESTION_SECONDS` | `120` | Per-question time limit in the web app |
@@ -86,13 +87,13 @@ quest/            # shared game engine + the CLI
   sync.py         # CLI→backend sync (POST /api/v1/progress) + offline queue
   ui.py           # rich-based terminal UI
 backend/app/      # FastAPI backend (imports quest/ directly — no duplication)
-  main.py         # routes + CORS
+  main.py         # routes + CORS + Google sign-in
   engine.py       # quests, expeditions, resume, challenges, pools + serve gate,
                   # standings, profile merges
   voice.py        # Family Phone signaling (WebSocket switchboard for WebRTC)
   storage.py      # SQLite locally, Postgres via DATABASE_URL in production
 frontend/         # React (Vite) app for Vercel
-  src/screens/    # PickPlayer, Onboarding, Home, Quest, Summary, Stats,
+  src/screens/    # PickPlayer, LinkGoogle, Onboarding, Home, Quest, Summary, Stats,
                   # Leaderboard, Topics (expeditions), VoiceChat (Family Phone)
 scripts/          # one-shot deploy helpers + CLI-progress importer
 .github/workflows/ # push-to-deploy: calls the Render deploy hook
@@ -151,8 +152,10 @@ The frontend reads `VITE_API_URL` (defaults to `http://localhost:8000`).
 |---|---|
 | `GET /` | health check (`commit` field shows the deployed git SHA) |
 | `GET /api/v1/players` | roster for the "who's playing?" picker (names + has_secret only) |
-| `POST /api/v1/players` | create a profile (`{name, prefs, secret, hint}`) → auth token |
+| `POST /api/v1/players` | create a profile (`{name, prefs, secret, hint}` or `{name, prefs, google_credential}`) → auth token |
 | `POST /api/v1/players/{id}/login` | `{secret}` → auth token (5 tries/min) |
+| `POST /api/v1/auth/google` | `{credential}` (Google ID token) → auth token if that Google account is linked to a player; otherwise `{linked: false, email, name}` |
+| `POST /api/v1/players/{id}/google` | `{credential, secret?}` link a Google account to an existing player (proof: player token or secret password) → auth token |
 | `GET /api/v1/players/{id}/hint` | the player's password hint |
 | `POST /api/v1/players/{id}/secret` | first-time secret creation (CLI imports); changing requires login |
 | `POST /api/v1/players/{id}/lockout` | "I forgot my password" → notifies the game developers |
@@ -207,6 +210,7 @@ it awake; after a long vacation, un-pause it in the Supabase dashboard (Restore)
    - `DATABASE_URL` — the Supabase pooler URI from above
    - `CORS_ORIGINS` — set to your Vercel URL once you have it, e.g. `https://summer-quest.vercel.app` (unset = allow all — fine while testing, but lock this down for a public deploy; see Security below)
    - `SYNC_TOKEN` — recommended: protects `GET /api/v1/reports` (question text + kids' answers) and the CLI sync endpoint
+   - `GOOGLE_CLIENT_ID` — optional: enables "Sign in with Google" (setup below)
 3. Note the public URL, e.g. `https://summer-quest-api.onrender.com` — check `GET /` returns `{"status": "healthy", "commit": "..."}`.
 
 (Don't use Render's own free Postgres for this — it expires and is deleted after
@@ -229,11 +233,49 @@ against `git log` if something you pushed doesn't seem to be live.
 
 1. Vercel → Add New Project → import this repo.
 2. Set **Root Directory** to `frontend` (Vite is auto-detected; build command `npm run build`, output `dist`).
-3. Add env var `VITE_API_URL` = your backend URL from above (no trailing slash). This value is **public** — it ends up in the built JS bundle, same as any frontend config.
+3. Add env var `VITE_API_URL` = your backend URL from above (no trailing slash). This value is **public** — it ends up in the built JS bundle, same as any frontend config. (Add `VITE_GOOGLE_CLIENT_ID` too if you set up Google sign-in — see below.)
 4. Deploy, then go back to Render and set `CORS_ORIGINS` to the Vercel URL.
 
 Every `git push` to `main` now redeploys both halves automatically (frontend via
 Vercel's native GitHub integration, backend via the Actions workflow above).
+
+### Google sign-in (optional)
+
+Players can sign in with a Google account instead of (or alongside) their
+secret password — handy for kids with school Google accounts, and for a
+parent who'd rather not referee forgotten passwords. The browser shows the
+official "Sign in with Google" button; Google hands back a signed ID token;
+the backend verifies it (signature, audience, expiry) and maps the account's
+stable Google id to a player. One Google account ↔ one player. Nothing but
+that id and the email are stored; no Google password ever touches the app.
+
+1. [Google Cloud Console](https://console.cloud.google.com/apis/credentials)
+   → create a project (or reuse one) → **Credentials** → **Create credentials**
+   → **OAuth client ID** → type **Web application**. If prompted, set up the
+   OAuth consent screen first (External, app name "Summer Quest", your email;
+   no extra scopes needed — sign-in only uses the basic profile/email).
+2. **Authorized JavaScript origins:** your Vercel URL (e.g.
+   `https://summer-quest.vercel.app`) plus, for local dev, both
+   `http://localhost:5173` and `http://localhost` (Google wants both forms).
+   No redirect URIs are needed — the button uses the popup flow.
+3. Copy the **Client ID** (ends in `.apps.googleusercontent.com`). Set it in
+   two places: `GOOGLE_CLIENT_ID` on the Render service (backend verifies
+   tokens against it) and `VITE_GOOGLE_CLIENT_ID` on the Vercel project
+   (frontend renders the button). Both deploy scripts pass them through
+   when exported. Redeploy the frontend — Vite bakes env vars in at build time.
+
+Without the client ID nothing changes: the button is hidden and the Google
+endpoints answer 503. The client ID is public by design (it's in every page
+that uses it); the client *secret* the console also generates is **not**
+needed anywhere — leave it out of the repo and the env.
+
+How it plays out for a kid: tap the Google button on the "Who's playing?"
+screen. A Google account already connected to a player is signed straight
+in. A new one is asked *which adventurer are you?* — claim an existing
+player (typing that player's secret password proves it's theirs) or make a
+new one, with no password at all. Signed-in players can also connect Google
+later from **My stats → Sign in faster**. The Parent Zone activity view
+marks sessions started "via Google" and logs when an account was connected.
 
 ### Deploy scripts (optional shortcut)
 
@@ -377,7 +419,7 @@ This repo is public. A few things worth knowing if you're deploying your own cop
 - **No secrets belong in this repo.** `.env`, `.env.local`, and `.vercel/` are gitignored; `.env.example` holds placeholder values only. Never commit a real API key, database password, or deploy token — if one leaks into git history, rotate it immediately (removing the file in a later commit does not remove it from history).
 - **`SYNC_TOKEN`** gates the CLI sync endpoint (`POST /api/v1/progress`), the reports endpoint (`GET`/`DELETE /api/v1/reports`), which contains question text and kids' answers, and the activity endpoint (`GET /api/v1/activity`), which contains their session history. It's optional for a small family deploy behind an obscure URL, but set it before sharing the app or the backend URL more broadly.
 - **`CORS_ORIGINS`** defaults to allowing any origin, which is convenient while standing things up but means any website could call your API from a visitor's browser. Set it to your actual Vercel URL for a real deploy.
-- **Player auth**: every player sets a secret password (+ a hint only they understand); logging in issues a bearer token (`X-Player-Token`) required on all player-scoped endpoints. Passwords are stored PBKDF2-hashed; tokens are stored hashed and die when the secret changes. Players imported from the CLI have no secret yet and remain open until their first web login forces them to create one. A locked-out kid can notify the game developers from the login screen; a parent resets with `POST /api/v1/players/{id}/secret/reset` (gated by `SYNC_TOKEN` when set).
+- **Player auth**: every player sets a secret password (+ a hint only they understand) and/or connects a Google account; logging in either way issues a bearer token (`X-Player-Token`) required on all player-scoped endpoints once the player has any login method. Passwords are stored PBKDF2-hashed; tokens are stored hashed and die when the secret changes. Google ID tokens are verified server-side against `GOOGLE_CLIENT_ID` (signature, audience, expiry) and only the account's stable id + email are kept; a Google account can be connected to exactly one player, and claiming an existing password-protected player via Google requires that player's secret. Players imported from the CLI have no login method yet and remain open until their first web login forces them to create one. A locked-out kid can notify the game developers from the login screen; a parent resets with `POST /api/v1/players/{id}/secret/reset` (gated by `SYNC_TOKEN` when set).
 - **Rate limiting** (in-memory, per IP): 240 req/min globally, 5 login attempts/min per player, 5 new profiles/hour, and hourly caps on the endpoints that spend MiniMax credits (session starts, challenges, AI probes).
 - **The MiniMax key stays server-side** (never sent to the browser) and generation prompts explicitly forbid instructions for anything dangerous even when covering safety-adjacent Expedition topics (chemicals, venom) — see `quest/ai.py` and `quest/expeditions.py`.
 - **Deploy scripts and tokens:** `scripts/deploy_*.sh` take platform API tokens as environment variables, never as committed files. Treat a Render/Vercel/Supabase token as a password to that whole account — after using one to set up infrastructure, delete it from the platform's dashboard.

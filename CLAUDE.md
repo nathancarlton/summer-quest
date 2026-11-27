@@ -86,7 +86,8 @@ Not commitments; a place so good ideas stop living in chat scrollback.
   `GET https://summer-quest-api-ebns.onrender.com/`.
 - **Parallel sessions collide:** cloud session + local session both push to
   `main`. Pull before starting, push when stopping.
-- **Env/config changes** (SYNC_TOKEN, MINIMAX_MODEL, QUESTION_SECONDS…):
+- **Env/config changes** (SYNC_TOKEN, MINIMAX_MODEL, QUESTION_SECONDS,
+  GOOGLE_CLIENT_ID — plus VITE_GOOGLE_CLIENT_ID on Vercel for Google sign-in):
   `bash scripts/deploy_render.sh` with the vars exported, or the Render
   dashboard Environment tab. Code changes need neither.
 - **Testing habits used throughout:** engine-level tests with mocked AI/fetch

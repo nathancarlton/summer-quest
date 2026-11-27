@@ -1,8 +1,11 @@
-"""Rate limiting + player secrets (password hashing, auth tokens).
+"""Rate limiting + player secrets (password hashing, auth tokens) + the
+"Sign in with Google" ID-token check.
 
-Stdlib only — PBKDF2 for the kids' secret passwords, an in-memory
-sliding-window rate limiter (fine on a single free-tier instance), and
-opaque bearer tokens stored hashed in the kv store.
+Stdlib for everything but Google — PBKDF2 for the kids' secret passwords,
+an in-memory sliding-window rate limiter (fine on a single free-tier
+instance), and opaque bearer tokens stored hashed in the kv store. Google
+ID tokens are verified with google-auth (signature against Google's
+published certs, audience = our client ID, expiry, issuer).
 """
 import hashlib
 import hmac
@@ -12,6 +15,8 @@ import time
 from collections import deque
 
 from fastapi import HTTPException, Request
+
+from quest import config
 
 
 # ─── Rate limiting ───────────────────────────────────────────────────────────
@@ -93,3 +98,50 @@ def new_token():
 def token_key(token):
     """Tokens are stored hashed, so a database leak doesn't leak logins."""
     return "token:" + hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+# ─── Sign in with Google ─────────────────────────────────────────────────────
+
+_google_request = None
+
+
+def verify_google_credential(credential):
+    """Verify a Google Identity Services ID token (the `credential` the GIS
+    button hands the browser) and return the identity we keep:
+    {sub, email, name}. `sub` is Google's stable per-account id — the email
+    can change, so links are keyed on sub.
+
+    503 when the server has no GOOGLE_CLIENT_ID (the button is hidden in
+    that case, so this only fires for hand-rolled requests); 401 for any
+    token that fails verification."""
+    global _google_request
+    if not config.GOOGLE_CLIENT_ID:
+        raise HTTPException(503, "Google sign-in isn't set up on this server")
+    try:
+        # Imported lazily: the CLI never needs google-auth, and boot stays fast.
+        from google.auth.transport import requests as google_requests
+        from google.oauth2 import id_token
+    except ImportError:
+        raise HTTPException(503, "Google sign-in needs the google-auth package")
+    if _google_request is None:
+        # One session for cert fetches — keeps the TLS connection to Google warm.
+        _google_request = google_requests.Request()
+    try:
+        claims = id_token.verify_oauth2_token(
+            credential, _google_request, config.GOOGLE_CLIENT_ID
+        )
+    except ValueError:
+        # Bad signature, wrong audience, expired, or wrong issuer.
+        raise HTTPException(401, "That Google sign-in didn't check out — try again")
+    except Exception:
+        raise HTTPException(502, "Couldn't reach Google to check the sign-in")
+    if not claims.get("sub"):
+        raise HTTPException(401, "That Google sign-in didn't check out — try again")
+    if claims.get("email") and not claims.get("email_verified", False):
+        raise HTTPException(401, "That Google account's email isn't verified")
+    return {
+        "sub": str(claims["sub"]),
+        "email": str(claims.get("email", ""))[:120],
+        # given_name is the friendlier default for a kid's player name.
+        "name": str(claims.get("given_name") or claims.get("name") or "")[:40],
+    }

@@ -1,11 +1,14 @@
 import { useState } from 'react'
 import { WORLDS } from '../constants.js'
+import GoogleButton, { googleEnabled } from '../GoogleButton.jsx'
 import { SecretFields, secretProblems } from './CreateSecret.jsx'
 
 // The CLI's one-time favorites interview (ui.ask_preferences), as a form —
-// plus choosing a secret password + hint, required for every new player.
-export default function Onboarding({ onCreate, onBack }) {
-  const [name, setName] = useState('')
+// plus choosing a secret password + hint, required for every new player
+// unless they arrived signed in with Google (`google` = {credential, email,
+// name}), in which case the Google account IS the login.
+export default function Onboarding({ google, notice, onCreate, onGoogle, onBack }) {
+  const [name, setName] = useState(google?.name || '')
   const [animal, setAnimal] = useState('')
   const [food, setFood] = useState('')
   const [world, setWorld] = useState('mystery')
@@ -18,7 +21,7 @@ export default function Onboarding({ onCreate, onBack }) {
   const submit = async (e) => {
     e.preventDefault()
     if (!name.trim() || busy) return
-    const problem = secretProblems(secret, confirm, hint)
+    const problem = google ? null : secretProblems(secret, confirm, hint)
     if (problem) {
       setError(problem)
       return
@@ -33,8 +36,7 @@ export default function Onboarding({ onCreate, onBack }) {
           food: food.trim() || 'pizza',
           theme: world,
         },
-        secret,
-        hint.trim(),
+        google ? { google_credential: google.credential } : { secret, hint: hint.trim() },
       )
     } catch (err) {
       setError(err.message)
@@ -48,6 +50,12 @@ export default function Onboarding({ onCreate, onBack }) {
       <form className="card" onSubmit={submit}>
         <h2>Let's make your quest YOURS!</h2>
         <p className="muted">Your adventures will star the things you love.</p>
+        {google && (
+          <p className="hint-box">
+            🔗 Signed in with Google{google.email ? ` as ${google.email}` : ''} — no
+            password needed. Next time, one tap on the Google button brings you back.
+          </p>
+        )}
         <label>
           What's your name, adventurer?
           <input
@@ -79,11 +87,13 @@ export default function Onboarding({ onCreate, onBack }) {
             </button>
           ))}
         </div>
-        <SecretFields
-          secret={secret} setSecret={setSecret}
-          confirm={confirm} setConfirm={setConfirm}
-          hint={hint} setHint={setHint}
-        />
+        {!google && (
+          <SecretFields
+            secret={secret} setSecret={setSecret}
+            confirm={confirm} setConfirm={setConfirm}
+            hint={hint} setHint={setHint}
+          />
+        )}
         {error && <p className="error">{error}</p>}
         <div className="row">
           {onBack && (
@@ -95,6 +105,15 @@ export default function Onboarding({ onCreate, onBack }) {
             {busy ? 'Creating…' : 'Begin my quest! 🚀'}
           </button>
         </div>
+        {!google && googleEnabled() && onGoogle && (
+          <>
+            <div className="or-row">
+              <span>or skip the password</span>
+            </div>
+            <GoogleButton onCredential={onGoogle} text="continue_with" />
+            {notice && <p className="hint-box">{notice}</p>}
+          </>
+        )}
       </form>
     </div>
   )

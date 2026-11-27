@@ -13,6 +13,7 @@ import Topics from './screens/Topics.jsx'
 import Admin from './screens/Admin.jsx'
 import Favorites from './screens/Favorites.jsx'
 import VoiceChat from './screens/VoiceChat.jsx'
+import LinkGoogle from './screens/LinkGoogle.jsx'
 import Library from './screens/Library.jsx'
 import Reader from './screens/Reader.jsx'
 
@@ -20,10 +21,13 @@ const STORED_ID = 'sq_player_id'
 
 // Screens: loading -> pick -> login|createSecret -> home -> quest -> summary
 //          pick -> onboard (new player, includes secret creation) -> home
+//          pick -(Google)-> home, or -> linkGoogle -> home | onboard -> home
 export default function App() {
   const [screen, setScreen] = useState('loading')
   const [player, setPlayer] = useState(null)
   const [pending, setPending] = useState(null) // roster entry awaiting login
+  const [googleIdent, setGoogleIdent] = useState(null) // {credential, email, name} not yet linked
+  const [pickNotice, setPickNotice] = useState('')
   const [roster, setRoster] = useState([])
   const [quest, setQuest] = useState(null)
   const [summary, setSummary] = useState(null)
@@ -74,8 +78,15 @@ export default function App() {
   }
 
   const choosePlayer = (entry) => {
-    // Roster entries carry has_secret: password gate for players who have
-    // one, forced secret creation for those who don't.
+    // Roster entries carry has_secret / has_google: password gate for
+    // players with a secret, forced secret creation for those with no login
+    // method at all — and a nudge toward the Google button for players whose
+    // only way in is Google.
+    if (!entry.has_secret && entry.has_google) {
+      setPickNotice(`${entry.name} signs in with Google — tap the Google button below 👇`)
+      return
+    }
+    setPickNotice('')
     setPending(entry)
     setScreen(entry.has_secret ? 'login' : 'createSecret')
   }
@@ -86,12 +97,41 @@ export default function App() {
     setPlayer(p)
     refreshActive(p)
     setPending(null)
+    setGoogleIdent(null)
+    setPickNotice('')
     setScreen('home')
   }
 
-  const createPlayer = async (name, prefs, secret, hint) => {
-    const r = await api.createPlayer(name, prefs, secret, hint)
+  // auth: {secret, hint} or {google_credential}
+  const createPlayer = async (name, prefs, auth) => {
+    const r = await api.createPlayer(name, prefs, auth)
     onAuthed(r.token, r.player)
+  }
+
+  const backToPicker = () => {
+    setGoogleIdent(null)
+    setScreen(roster.length ? 'pick' : 'onboard')
+  }
+
+  // The Google button handed us an ID token. The server verifies it: a
+  // linked account is signed in on the spot; otherwise the kid picks which
+  // adventurer they are (or makes a new one), re-sending the same token.
+  const signInWithGoogle = async (credential) => {
+    setPickNotice('')
+    setScreen('loading')
+    try {
+      const r = await api.googleSignIn(credential)
+      if (r.linked) {
+        onAuthed(r.token, r.player)
+        return
+      }
+      setGoogleIdent({ credential, email: r.email, name: r.name })
+      const claimable = roster.some((p) => !p.has_google)
+      setScreen(claimable ? 'linkGoogle' : 'onboard')
+    } catch (e) {
+      setPickNotice(e.message)
+      setScreen(roster.length ? 'pick' : 'onboard')
+    }
   }
 
   const enterSession = async (resp) => {
@@ -159,6 +199,7 @@ export default function App() {
     localStorage.removeItem(STORED_ID)
     setToken(null)
     setPlayer(null)
+    setGoogleIdent(null)
     setScreen('loading')
     showPicker().catch((e) => {
       setError(e.message)
@@ -193,13 +234,33 @@ export default function App() {
     return (
       <PickPlayer
         roster={roster}
+        notice={pickNotice}
         onPick={choosePlayer}
         onNew={() => setScreen('onboard')}
+        onGoogle={signInWithGoogle}
         onAdmin={() => setScreen('admin')}
       />
     )
   if (screen === 'onboard')
-    return <Onboarding onCreate={createPlayer} onBack={roster.length ? () => setScreen('pick') : null} />
+    return (
+      <Onboarding
+        google={googleIdent}
+        notice={pickNotice}
+        onCreate={createPlayer}
+        onGoogle={signInWithGoogle}
+        onBack={roster.length ? backToPicker : null}
+      />
+    )
+  if (screen === 'linkGoogle')
+    return (
+      <LinkGoogle
+        ident={googleIdent}
+        roster={roster}
+        onSuccess={onAuthed}
+        onNew={() => setScreen('onboard')}
+        onBack={backToPicker}
+      />
+    )
   if (screen === 'login')
     return <Login player={pending} onSuccess={onAuthed} onBack={switchPlayer} />
   if (screen === 'createSecret')

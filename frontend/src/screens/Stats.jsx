@@ -1,7 +1,38 @@
 import { useState } from 'react'
 import { api } from '../api.js'
 import { CATEGORY_LABELS, TOPIC_META } from '../constants.js'
+import GoogleButton, { googleEnabled } from '../GoogleButton.jsx'
 import { Hud } from './Home.jsx'
+
+// Connect a Google account to an already-signed-in player (ownership is
+// proven by the player token), or show which account is connected.
+function GoogleBox({ player, onLinked }) {
+  const [error, setError] = useState('')
+  if (player.has_google)
+    return (
+      <p className="muted">
+        🔗 Google sign-in connected{player.google_email ? ` (${player.google_email})` : ''}
+      </p>
+    )
+  if (!googleEnabled()) return null
+  const link = async (credential) => {
+    setError('')
+    try {
+      const r = await api.linkGoogle(player.id, credential)
+      onLinked(r.player)
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+  return (
+    <div className="badge-box">
+      <div className="label">Sign in faster</div>
+      <p className="muted">Connect a Google account and skip the password next time.</p>
+      <GoogleButton onCredential={link} text="continue_with" />
+      {error && <p className="error">{error}</p>}
+    </div>
+  )
+}
 
 // Changing the name shown on the home screen, leaderboard and badges.
 // Collisions are rejected by the server (the login roster shows names only,
@@ -150,6 +181,7 @@ export default function Stats({ player, onEditFavorites, onRenamed, onBack }) {
             </button>
           </div>
         )}
+        <GoogleBox player={player} onLinked={onRenamed} />
         <div className="row">
           <button className="btn primary grow" onClick={onBack}>
             Back

@@ -14,3 +14,5 @@ services:
         sync: false # Supabase session-pooler URI
       - key: CORS_ORIGINS
         sync: false # your Vercel URL once you have it
+      - key: GOOGLE_CLIENT_ID
+        sync: false # optional: enables "Sign in with Google" (also set VITE_GOOGLE_CLIENT_ID on Vercel)

@@ -4,7 +4,8 @@
 # Usage (from the repo root):
 #   RENDER_KEY=rnd_xxx MINIMAX_API_KEY=xxx bash scripts/deploy_render.sh
 #
-# Optional extra env vars picked up if set: DATABASE_URL, CORS_ORIGINS, SYNC_TOKEN.
+# Optional extra env vars picked up if set: DATABASE_URL, CORS_ORIGINS, SYNC_TOKEN,
+# GOOGLE_CLIENT_ID.
 # Safe to re-run: if the service already exists, it updates env vars instead.
 set -euo pipefail
 
@@ -24,7 +25,7 @@ echo "  owner: $OWNER_ID"
 ENVVARS=$(python3 -c '
 import json, os
 keys = ("MINIMAX_API_KEY", "MINIMAX_BASE_URL", "MINIMAX_MODEL",
-        "DATABASE_URL", "CORS_ORIGINS", "SYNC_TOKEN")
+        "DATABASE_URL", "CORS_ORIGINS", "SYNC_TOKEN", "GOOGLE_CLIENT_ID")
 print(json.dumps([{"key": k, "value": os.environ[k]} for k in keys if os.environ.get(k)]))
 ')
 

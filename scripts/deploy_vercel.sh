@@ -28,6 +28,14 @@ echo "→ Setting VITE_API_URL for production…"
 "${VC[@]}" env rm VITE_API_URL production --yes >/dev/null 2>&1 || true
 printf '%s' "$VITE_API_URL" | "${VC[@]}" env add VITE_API_URL production
 
+# Optional: "Sign in with Google" button (same client ID as the backend's
+# GOOGLE_CLIENT_ID). Only touched when exported, so re-runs don't unset it.
+if [ -n "${VITE_GOOGLE_CLIENT_ID:-}" ]; then
+  echo "→ Setting VITE_GOOGLE_CLIENT_ID for production…"
+  "${VC[@]}" env rm VITE_GOOGLE_CLIENT_ID production --yes >/dev/null 2>&1 || true
+  printf '%s' "$VITE_GOOGLE_CLIENT_ID" | "${VC[@]}" env add VITE_GOOGLE_CLIENT_ID production
+fi
+
 echo "→ Deploying to production…"
 DEPLOY_URL=$("${VC[@]}" deploy --prod --yes)
 

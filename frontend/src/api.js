@@ -1,5 +1,8 @@
 // Thin fetch wrapper around the Summer Quest API, with bearer-token auth.
 const BASE = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/$/, '')
+// "Sign in with Google" OAuth client id — public by nature (it's in every
+// page that uses it); blank hides the Google button entirely.
+export const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || ''
 
 let TOKEN = localStorage.getItem('sq_token') || ''
 
@@ -41,10 +44,22 @@ export const api = {
   aiStatus: (probe) => req(`/api/v1/ai/status${probe ? '?probe=true' : ''}`),
   leaderboard: () => req('/api/v1/leaderboard'),
   listPlayers: () => req('/api/v1/players'),
-  createPlayer: (name, prefs, secret, hint) =>
+  // auth is {secret, hint} or {google_credential}
+  createPlayer: (name, prefs, auth) =>
     req('/api/v1/players', {
       method: 'POST',
-      body: JSON.stringify({ name, prefs, secret, hint }),
+      body: JSON.stringify({ name, prefs, ...auth }),
+    }),
+  googleSignIn: (credential) =>
+    req('/api/v1/auth/google', {
+      method: 'POST',
+      body: JSON.stringify({ credential }),
+    }),
+  // Proof of ownership: the stored player token, or the secret password.
+  linkGoogle: (id, credential, secret) =>
+    req(`/api/v1/players/${id}/google`, {
+      method: 'POST',
+      body: JSON.stringify({ credential, ...(secret ? { secret } : {}) }),
     }),
   login: (id, secret) =>
     req(`/api/v1/players/${id}/login`, {

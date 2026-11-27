@@ -22,6 +22,9 @@ MINIMAX_MODEL = os.getenv("MINIMAX_MODEL", "MiniMax-M3")
 # --- Sync (stub for future Render backend) ---
 SYNC_URL = os.getenv("SYNC_URL", "")
 SYNC_TOKEN = os.getenv("SYNC_TOKEN", "")
+# Backend only: OAuth client ID for "Sign in with Google". Blank = the web
+# app shows no Google button and the /auth/google endpoints answer 503.
+GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")
 
 # --- Session shape ---
 QUESTIONS_PER_SESSION = int(os.getenv("QUESTIONS_PER_SESSION", "10"))

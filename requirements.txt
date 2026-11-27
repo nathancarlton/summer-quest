@@ -8,4 +8,5 @@ fastapi>=0.115
 uvicorn>=0.30
 websockets>=12  # voice-chat signaling (WebSocket support for uvicorn)
 psycopg[binary]>=3.2   # used only when DATABASE_URL is set
+google-auth>=2.0       # verifies "Sign in with Google" ID tokens (GOOGLE_CLIENT_ID)
 psycopg-pool>=3.2      # connection pooling — a fresh TLS handshake per query was the "slow answers" bug

@@ -8,12 +8,14 @@ Env vars (all optional):
   DATABASE_URL     Postgres for durable storage (else SQLite in data/)
   CORS_ORIGINS     comma-separated allowed origins (else "*")
   SYNC_TOKEN       bearer token for CLI sync, reports, and password resets
+  GOOGLE_CLIENT_ID OAuth client ID enabling "Sign in with Google"
 
-Auth model: players set a secret password (+ a hint only they understand).
-Logging in issues an opaque bearer token sent as X-Player-Token; every
-player-scoped endpoint requires it once the player has a secret. Players
-WITHOUT a secret yet (brand-new via CLI import, or pre-auth profiles) are
-accessible without a token — the web app forces secret creation at login,
+Auth model: players set a secret password (+ a hint only they understand)
+and/or link a Google account. Either way, logging in issues an opaque bearer
+token sent as X-Player-Token; every player-scoped endpoint requires it once
+the player has ANY login method (engine.is_protected). Players WITHOUT one
+yet (brand-new via CLI import, or pre-auth profiles) are accessible without
+a token — the web app forces secret creation (or a Google link) at login,
 which closes that door. Rate limits protect password guessing and the
 endpoints that spend MiniMax credits.
 """
@@ -78,7 +80,7 @@ def _authed_player(pid, token):
     token read; the generation check runs against the already-loaded player
     (answer latency lives and dies by store round trips)."""
     p = _player_or_404(pid)
-    if p.get("secret_hash"):
+    if engine.is_protected(p):
         rec = engine.token_record(token)
         if not rec or rec.get("pid") != pid \
                 or rec.get("gen") != p.get("auth_gen", 0):
@@ -133,11 +135,12 @@ def ai_status(probe: bool = False, request: Request = None,
 
 @app.get("/api/v1/players")
 def list_players():
-    """Roster for the login screen: names + whether a secret exists. No
+    """Roster for the login screen: names + which login methods exist. No
     stats — this endpoint is pre-auth by necessity."""
     return [
         {"id": p["id"], "name": p["name"],
-         "has_secret": bool(p.get("secret_hash"))}
+         "has_secret": bool(p.get("secret_hash")),
+         "has_google": bool(p.get("google_sub"))}
         for p in engine.list_players()
     ]
 
@@ -145,16 +148,33 @@ def list_players():
 class PlayerCreate(BaseModel):
     name: str = Field(min_length=1, max_length=40)
     prefs: dict = Field(default_factory=dict)
-    secret: str = Field(min_length=4, max_length=64)
-    hint: str = Field(min_length=3, max_length=100)
+    # Exactly one login method: a secret password + hint, OR a Google ID
+    # token (the kid signed in with Google and no player was linked yet).
+    secret: Optional[str] = Field(default=None, min_length=4, max_length=64)
+    hint: Optional[str] = Field(default=None, min_length=3, max_length=100)
+    google_credential: Optional[str] = Field(default=None, min_length=20,
+                                             max_length=4096)
 
 
 @app.post("/api/v1/players", status_code=201,
           dependencies=[Depends(security.rate_limit("create", 5, 3600))])
 def create_player(body: PlayerCreate):
-    """Brand-new players choose their secret password + hint up front."""
+    """Brand-new players choose their secret password + hint up front, or
+    arrive already signed in with Google (verified BEFORE the profile is
+    created, so a bad token never leaves an orphan behind)."""
+    ident = None
+    if body.google_credential:
+        ident = security.verify_google_credential(body.google_credential)
+        if engine.player_for_google(ident["sub"]):
+            raise HTTPException(
+                409, "That Google account already has a player — sign in instead")
+    elif not (body.secret and body.hint):
+        raise HTTPException(422, "choose a secret password + hint, or sign in with Google")
     p = engine.create_player(body.name.strip(), engine.clean_prefs(body.prefs))
-    engine.set_secret(p, body.secret, body.hint)
+    if ident:
+        engine.link_google(p, ident)
+    else:
+        engine.set_secret(p, body.secret, body.hint)
     return {"token": engine.issue_token(p), "player": engine.public_player(p)}
 
 
@@ -175,6 +195,66 @@ def login(pid: str, body: LoginBody, request: Request):
         engine.log_activity(p, "login_failed")
         raise HTTPException(401, "wrong secret password")
     engine.log_activity(p, "login")
+    return {"token": engine.issue_token(p), "player": engine.public_player(p)}
+
+
+# ─── Sign in with Google ─────────────────────────────────────────────────────
+
+class GoogleBody(BaseModel):
+    # The ID token (JWT) the Google Identity Services button hands the browser.
+    credential: str = Field(min_length=20, max_length=4096)
+
+
+@app.post("/api/v1/auth/google",
+          dependencies=[Depends(security.rate_limit("google", 30, 3600))])
+def google_signin(body: GoogleBody):
+    """Sign in with Google. A linked account logs straight in. An unlinked
+    one gets back who Google says they are (no token!) so the app can offer
+    to connect an existing player (POST /players/{id}/google) or create a
+    new one (POST /players with google_credential) — both re-send the same
+    credential, which the server re-verifies."""
+    ident = security.verify_google_credential(body.credential)
+    p = engine.player_for_google(ident["sub"])
+    if p is None:
+        return {"linked": False, "email": ident["email"], "name": ident["name"]}
+    engine.log_activity(p, "login", {"method": "google"})
+    return {"linked": True, "token": engine.issue_token(p),
+            "player": engine.public_player(p)}
+
+
+class GoogleLinkBody(GoogleBody):
+    secret: Optional[str] = Field(default=None, min_length=1, max_length=64)
+
+
+@app.post("/api/v1/players/{pid}/google",
+          dependencies=[Depends(security.rate_limit("google", 30, 3600))])
+def link_google(pid: str, body: GoogleLinkBody, request: Request,
+                x_player_token: str = Header(default="")):
+    """Connect a Google account to an existing player. Proof of ownership:
+    a valid player token (already signed in — e.g. from My Stats) or the
+    secret password (the sign-in-with-Google path). A player with no login
+    method yet is open, exactly as the create-secret path treats them."""
+    p = _player_or_404(pid)
+    already_in = False
+    if engine.is_protected(p):
+        tp = engine.player_for_token(x_player_token)
+        already_in = bool(tp and tp["id"] == pid)
+        if not already_in:
+            if not p.get("secret_hash") or not body.secret:
+                raise HTTPException(401, "login required")
+            security.limiter.check(
+                f"login:{security.client_ip(request)}:{pid}", 5, 60
+            )
+            if not security.verify_secret(body.secret, p["secret_hash"]):
+                engine.log_activity(p, "login_failed")
+                raise HTTPException(401, "wrong secret password")
+    ident = security.verify_google_credential(body.credential)
+    try:
+        engine.link_google(p, ident)
+    except ValueError as e:
+        raise HTTPException(409, str(e))
+    if not already_in:
+        engine.log_activity(p, "login", {"method": "google"})
     return {"token": engine.issue_token(p), "player": engine.public_player(p)}
 
 
@@ -228,7 +308,7 @@ def set_secret(pid: str, body: SecretBody,
     pre-auth profiles); changing an existing secret requires being logged in."""
     p = _player_or_404(pid)
     existing = bool(p.get("secret_hash"))
-    if existing:
+    if engine.is_protected(p):  # has a secret and/or a linked Google account
         tp = engine.player_for_token(x_player_token)
         if not tp or tp["id"] != pid:
             raise HTTPException(401, "login required to change your secret")
