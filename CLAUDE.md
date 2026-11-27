@@ -94,11 +94,11 @@ Not commitments; a place so good ideas stop living in chat scrollback.
   (no MiniMax calls from dev), then `npm run build`, then a headless-Chromium
   pass of the real UI against a local uvicorn. Local SQLite is automatic when
   `DATABASE_URL` is unset; `rm -rf data/` resets it.
-- **Parent Zone** (`/api/v1/reports`, `/api/v1/activity`) is gated by
+- **Parent Zone** (`/api/v1/reports`, `/api/v1/activity`, `/api/v1/mail`) is gated by
   `SYNC_TOKEN` and holds kids' session history — never widen that gate, and
   keep new parent-only data behind `_require_reports_auth`.
 - **Activity logging writes on session boundaries only** (login/logout,
-  start/finish, chapter open) — never per answer. The answer path's latency
+  start/finish, chapter open, a mail send) — never per answer. The answer path's latency
   is the thing users feel; don't add store writes to it.
 - **Challenges route by question type** (`engine.challenge_answer`): multiple
   choice → `ai.audit_mc_challenge` (strict key audit, temp 0 — MC is graded by

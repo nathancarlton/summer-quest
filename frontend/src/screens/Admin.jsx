@@ -62,6 +62,8 @@ function describe(e) {
       return ['🔐', 'Changed their secret password']
     case 'google_linked':
       return ['🔗', `Connected a Google account${d.email ? ` (${d.email})` : ''}`]
+    case 'mail_sent':
+      return ['✉️', `Sent a message to ${d.to || 'someone'}`]
     case 'logout':
       return ['👋', 'Signed out']
     default:
@@ -98,6 +100,47 @@ function Session({ s }) {
           })}
         </ul>
       )}
+    </div>
+  )
+}
+
+// Every Family Mail conversation, newest first — a kids' app, so the parent
+// can read what's being said.
+function MailView({ adminKey }) {
+  const [threads, setThreads] = useState(null)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let live = true
+    admin
+      .mail(adminKey)
+      .then((d) => live && setThreads(d))
+      .catch((e) => live && setError(e.message))
+    return () => { live = false }
+  }, [adminKey])
+
+  if (error) return <p className="error">{error}</p>
+  if (!threads) return <div className="card"><p className="muted">Loading mail…</p></div>
+  if (threads.length === 0)
+    return <div className="card"><p className="muted">No messages yet — the mailboxes are empty.</p></div>
+  return (
+    <div className="stack">
+      {threads.map((t) => (
+        <div key={t.players[0].id + t.players[1].id} className="card">
+          <div className="rep-head">
+            <span className="rep-type">✉️ {t.players[0].name} ↔ {t.players[1].name}</span>
+            <span className="rep-when">{t.count} message{t.count === 1 ? '' : 's'}</span>
+          </div>
+          <ul className="act-list">
+            {t.messages.map((m) => (
+              <li key={m.id}>
+                <span className="act-time">{time(m.ts)}</span>
+                <span><strong>{m.from_name}:</strong> {m.text}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
     </div>
   )
 }
@@ -389,9 +432,16 @@ export default function Admin({ onBack }) {
         >
           📮 Reports ({reports.length})
         </button>
+        <button
+          className={`btn grow ${tab === 'mail' ? 'primary' : ''}`}
+          onClick={() => setTab('mail')}
+        >
+          ✉️ Mail
+        </button>
       </div>
       {error && <p className="error">{error}</p>}
       {tab === 'activity' && <Activity adminKey={key} />}
+      {tab === 'mail' && <MailView adminKey={key} />}
       {tab === 'reports' && (reports.length === 0 ? (
         <div className="card">
           <p className="muted">

@@ -30,7 +30,7 @@ from pydantic import BaseModel, Field
 
 from quest import config
 
-from . import engine, security, voice
+from . import engine, mail, security, voice
 
 app = FastAPI(title="Summer Quest API", version="1.1.0")
 app.include_router(voice.router)
@@ -578,6 +578,40 @@ def report_issue(qid: str, body: ReportBody,
     return {"ok": True}
 
 
+# ─── Family Mail ─────────────────────────────────────────────────────────────
+
+@app.get("/api/v1/players/{pid}/mail")
+def mail_inbox(pid: str, x_player_token: str = Header(default="")):
+    """The mailbox: everyone in the family with unread counts and the latest
+    snippet. Reading is open to every player; sending unlocks by level."""
+    return mail.inbox(_authed_player(pid, x_player_token))
+
+
+@app.get("/api/v1/players/{pid}/mail/{other}")
+def mail_thread(pid: str, other: str, x_player_token: str = Header(default="")):
+    """One conversation, oldest first. Opening it marks it read."""
+    p = _authed_player(pid, x_player_token)
+    return mail.conversation(p, _player_or_404(other))
+
+
+class MailBody(BaseModel):
+    text: str = Field(min_length=1, max_length=mail.TEXT_MAX)
+
+
+@app.post("/api/v1/players/{pid}/mail/{other}",
+          dependencies=[Depends(security.rate_limit("mail", 60, 3600))])
+def mail_send(pid: str, other: str, body: MailBody,
+              x_player_token: str = Header(default="")):
+    p = _authed_player(pid, x_player_token)
+    if not mail.unlocked(p):
+        raise HTTPException(
+            403, f"Sending mail unlocks at Level {config.MAIL_MIN_LEVEL} — keep questing!")
+    try:
+        return {"message": mail.send(p, _player_or_404(other), body.text)}
+    except ValueError as e:
+        raise HTTPException(409, str(e))
+
+
 # ─── Reports (parent view) ───────────────────────────────────────────────────
 
 def _require_reports_auth(authorization: str, token: str):
@@ -593,6 +627,14 @@ def list_reports(authorization: str = Header(default=""), token: str = ""):
     """Parent view: open this URL in a browser to read flagged questions."""
     _require_reports_auth(authorization, token)
     return engine.get_reports()
+
+
+@app.get("/api/v1/mail")
+def all_mail(authorization: str = Header(default=""), token: str = ""):
+    """Parent view: every Family Mail conversation. Same SYNC_TOKEN gate as
+    reports and activity — it's the kids' private messages."""
+    _require_reports_auth(authorization, token)
+    return mail.all_threads()
 
 
 @app.get("/api/v1/activity")

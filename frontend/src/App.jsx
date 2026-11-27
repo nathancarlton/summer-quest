@@ -14,6 +14,7 @@ import Admin from './screens/Admin.jsx'
 import Favorites from './screens/Favorites.jsx'
 import VoiceChat from './screens/VoiceChat.jsx'
 import LinkGoogle from './screens/LinkGoogle.jsx'
+import Mail from './screens/Mail.jsx'
 import Library from './screens/Library.jsx'
 import Reader from './screens/Reader.jsx'
 
@@ -295,6 +296,8 @@ export default function App() {
     return <Topics onPick={startExpedition} onBack={() => setScreen('home')} />
   if (screen === 'voice')
     return <VoiceChat player={player} onBack={() => setScreen('home')} />
+  if (screen === 'mail')
+    return <Mail player={player} onBack={goHome} /> // goHome refreshes the unread badge
   if (screen === 'library')
     return (
       <Library
@@ -327,6 +330,7 @@ export default function App() {
       onStats={() => setScreen('stats')}
       onBoard={() => setScreen('board')}
       onPhone={() => setScreen('voice')}
+      onMail={() => setScreen('mail')}
       onSwitch={switchPlayer}
     />
   )

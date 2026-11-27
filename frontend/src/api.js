@@ -116,6 +116,14 @@ export const api = {
     req(`/api/v1/players/${id}/book/${book}/chapter/${ch}/finish`, { method: 'POST' }),
   startReadingQuiz: (id, book, ch) =>
     req(`/api/v1/players/${id}/book/${book}/chapter/${ch}/quiz`, { method: 'POST' }),
+  // Family Mail
+  mailInbox: (id) => req(`/api/v1/players/${id}/mail`),
+  mailThread: (id, other) => req(`/api/v1/players/${id}/mail/${other}`),
+  mailSend: (id, other, text) =>
+    req(`/api/v1/players/${id}/mail/${other}`, {
+      method: 'POST',
+      body: JSON.stringify({ text }),
+    }),
 }
 
 // Parent Zone: authenticated with the backend's SYNC_TOKEN as the admin key.
@@ -125,6 +133,7 @@ export const admin = {
   reports: (key) => req('/api/v1/reports', { headers: adminHeaders(key) }),
   activity: (key, days = 14) =>
     req(`/api/v1/activity?days=${days}`, { headers: adminHeaders(key) }),
+  mail: (key) => req('/api/v1/mail', { headers: adminHeaders(key) }),
   clear: (key) => req('/api/v1/reports', { method: 'DELETE', headers: adminHeaders(key) }),
   resetSecret: (pid, key) =>
     req(`/api/v1/players/${pid}/secret/reset`, {

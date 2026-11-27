@@ -19,7 +19,7 @@ from datetime import date, datetime, timedelta, timezone
 
 from quest import ai, bank, config, expeditions, profile as profile_mod
 
-from . import books, security, storage
+from . import books, mail, security, storage
 
 POOL_TARGET = 2    # ready-made themed quest sessions to keep queued per player
 EXPOOL_TARGET = 2  # ready-made expeditions queued per player (brewed AFTER quests)
@@ -173,6 +173,7 @@ def public_player(p):
     p.pop("secret_hint", None)
     p.pop("auth_gen", None)
     p.pop("merge_offer", None)  # surfaces only via the quest-complete payload
+    p["mail_unread"] = mail.unread_total(p["id"])  # one read; drives the 📬 badge
     quest = active_quest(p)
     p["active_info"] = (
         {"active": True, "kind": quest.get("kind", "quest"),
@@ -1040,6 +1041,8 @@ def accept_merge(p):
         p["google_email"] = src.get("google_email", "")
         storage.set_json(_google_key(src["google_sub"]), p["id"])
     save_player(p)
+
+    mail.merge(src["id"], p["id"])  # their mailbox comes along too
 
     # The old profile's story joins this player's history, oldest first.
     old_history = get_history(src["id"])

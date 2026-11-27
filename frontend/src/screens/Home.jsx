@@ -31,7 +31,8 @@ export function Hud({ player }) {
   )
 }
 
-export default function Home({ player, active, onStart, onExpedition, onLibrary, onStats, onBoard, onPhone, onSwitch }) {
+export default function Home({ player, active, onStart, onExpedition, onLibrary, onStats, onBoard, onPhone, onMail, onSwitch }) {
+  const unread = player.mail_unread || 0
   const hasActive = active?.active
   return (
     <div className="shell center">
@@ -81,6 +82,14 @@ export default function Home({ player, active, onStart, onExpedition, onLibrary,
             <span className="muted">
               {player.level.num >= 5 ? '— call the family!' : '— unlocks at Level 5 🔒'}
             </span>
+          </button>
+          <button className="btn big" onClick={onMail}>
+            📬 Family Mail{' '}
+            {unread > 0 ? (
+              <span className="mail-badge">{unread} new</span>
+            ) : (
+              <span className="muted">— notes for the family</span>
+            )}
           </button>
         </div>
       </div>
