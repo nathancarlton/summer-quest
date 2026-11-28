@@ -231,6 +231,26 @@ GUIDE = [
             {"step": "Check the status box here says email is on, save your "
                      "own address on your family, and have another family "
                      "invite yours to test."},
+            {"q": "Can I use the SMTP mailbox that comes with a DreamHost domain?",
+             "a": ["Not from the free Render plan. Render blocks outgoing "
+                   "SMTP (ports 25, 465 and 587) on free web services, and "
+                   "DreamHost's mail server is SMTP only (smtp.dreamhost.com, "
+                   "port 587). The connection would simply time out.",
+                   "It would work if the backend moved to any paid Render "
+                   "plan — but the app has no SMTP code today (it speaks "
+                   "Resend's web API), so that would need building too.",
+                   "DreamHost also caps how many recipients a mailbox can "
+                   "send to per hour (around 100 by third-party lists — check "
+                   "their SMTP quota page). Fine for invitations, not for "
+                   "bulk mail.",
+                   "Easiest path: buy the domain at DreamHost anyway, and use "
+                   "it with Resend. Resend talks over ordinary HTTPS, which "
+                   "the free Render plan allows. The DreamHost mailbox is "
+                   "still useful as a real inbox for replies "
+                   "(hello@yourdomain).",
+                   "Checked November 2026: Render changelog “Free web "
+                   "services will no longer allow outbound traffic to SMTP "
+                   "ports”; DreamHost help “Email client configuration”."]},
             {"q": "No domain?",
              "a": "Then email can't go to other parents — every reputable free "
                   "service requires a verified domain now, because Gmail and "
@@ -242,6 +262,69 @@ GUIDE = [
              "a": "With a stand-in for Resend, yes (content, recipients, off by "
                   "default). It has never sent a real email — the first real "
                   "one is yours to test."},
+        ],
+    },
+    {
+        "title": "🏷️ Using your own domain — not set up yet",
+        "items": [
+            {"text": "Notes for when you buy a domain for the game. Nothing "
+                     "here has been done; the game runs on its Vercel address "
+                     "until you do it."},
+            {"q": "Do I have to pay Render to use a custom domain?",
+             "a": "No. The domain goes on VERCEL, which hosts the web app that "
+                  "families actually visit, and Vercel's free plan includes "
+                  "custom domains. Render runs the backend behind the scenes "
+                  "and can stay on its onrender.com address indefinitely."},
+            {"q": "What does it cost?",
+             "a": ["The domain: roughly $10–15 a year at a registrar "
+                   "(DreamHost is fine).",
+                   "Vercel: nothing extra to attach it.",
+                   "Render: nothing — no change needed. An api.yourdomain "
+                   "address for the backend is optional tidiness; check "
+                   "Render's pricing page if you ever want it.",
+                   "Resend (email): nothing extra — this same domain is the "
+                   "one you verify there, so buying it unblocks invitation "
+                   "emails."]},
+            {"q": "One thing to check first",
+             "a": "Vercel's free plan is for non-commercial use. A "
+                  "family-and-friends game fits. If this becomes a paid "
+                  "product, it needs their paid plan."},
+            {"step": "Buy the domain."},
+            {"step": "Vercel → the project → Settings → Domains → add the "
+                     "domain. Vercel shows the DNS records it needs."},
+            {"step": "In the registrar's DNS panel (DreamHost: Manage "
+                     "Domains → DNS), add those records. Wait for Vercel to "
+                     "show the domain as valid — minutes to a few hours."},
+            {"step": "Render → backend service → Environment → CORS_ORIGINS: "
+                     "ADD https://yourdomain (keep the old Vercel address in "
+                     "the list, comma-separated). Without this the backend "
+                     "refuses the app at the new address."},
+            {"step": "Google Cloud Console → the OAuth client → Authorized "
+                     "JavaScript origins: add https://yourdomain. Without "
+                     "this, Sign in with Google fails at the new address."},
+            {"step": "Render → Environment → PUBLIC_APP_URL = "
+                     "https://yourdomain, so links in emails point there."},
+            {"step": "When you set up email: EMAIL_FROM = Summer Quest "
+                     "<hello@yourdomain> (see the Email section)."},
+            {"step": "Open the new address in a private window and run the "
+                     "five-minute check from Testing notes."},
+            {"q": "What changes for families?",
+             "a": ["The old Vercel address keeps working alongside the new "
+                   "one — nobody is locked out.",
+                   "At the NEW address every device starts fresh: kids type "
+                   "the family code once and sign in again, and parents sign "
+                   "in to the Parent Zone again. Browsers treat it as a "
+                   "different site, so nothing saved carries over. Progress "
+                   "is on the server and is not affected.",
+                   "The privacy page and FAQ move with the app "
+                   "(yourdomain/privacy.html, yourdomain/faq.html). If "
+                   "Google's consent screen lists the old privacy link, "
+                   "update it there."]},
+            {"q": "Why isn't the domain name written here?",
+             "a": "This guide's text lives in the public GitHub repo. A name "
+                  "you haven't bought yet shouldn't be published where "
+                  "someone could register it first. Once it's yours, it can "
+                  "be written in."},
         ],
     },
     {
