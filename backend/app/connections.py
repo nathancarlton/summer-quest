@@ -6,10 +6,12 @@ deliberate door through it, and it takes BOTH families' parents to open:
 one invites, the other accepts. Either can close it at any time.
 
 What a connection opens — and all it opens:
-  Messages + Family Phone between the two families' players (always both).
+  Messages + Family Phone between the two families' players (always both),
+  and each other on the leaderboard (name, level, XP, streak, badges,
+  accuracy).
 What it never opens:
-  rosters, leaderboards, activity, reports, or the other family's Parent
-  Zone. Each parent still reads their OWN kids' conversations.
+  login rosters, activity, reports, password resets, or the other family's
+  Parent Zone. Each parent still reads their OWN kids' conversations.
 
 Also here: the kids' "ask your adult" requests (a kid can ask their own
 parents, once a day, to connect with a friend's family — kids never see the
@@ -52,7 +54,8 @@ INFO = {
         "Messages and voice calls with family — and with families you connect to",
     ],
     "connecting": "Connecting two families lets their kids message and call "
-                  "each other inside the game. Nothing else is shared.",
+                  "each other, and see each other on the leaderboard. "
+                  "Nothing else is shared.",
     "safety": [
         "It takes two parents: one family invites, the other accepts. Kids "
         "can ask, but they can't connect families themselves.",
@@ -62,8 +65,9 @@ INFO = {
         "your Parent Zone.",
         "Voice calls go directly between the two devices and are never "
         "recorded or stored.",
-        "The other family never sees your kids' scores, activity, or your "
-        "Parent Zone — only their names in Messages and the phone.",
+        "Connected kids see each other's leaderboard line — name, level, "
+        "score, streak and accuracy. The other family never sees your kids' "
+        "activity, their other messages, or your Parent Zone.",
         "Either parent can disconnect at any time, and it takes effect "
         "immediately.",
         "No ads, no tracking, nothing sold. Passwords are stored scrambled; "

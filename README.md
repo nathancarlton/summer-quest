@@ -22,6 +22,7 @@ Comes in two forms that share the same game engine:
 - **Question quality pipeline** — generated questions pass a confused-explanation filter and an **adversarial answer-key audit** (an independent AI pass re-solves every multiple-choice question) before earning a `verified` flag; the serve gate refuses to hand a learner anything unverified. If a bad one still slips through, the challenge button catches it and auto-reports it
 - **Typing Practice** ⌨️ — nine very basic two-handed typing drills (home row first, an on-screen keyboard coloured by hand, a finger hint for every key). Passing one earns **+30 seconds on the next 10 questions** — for kids who run out the clock typing, not thinking. Tops up to 10, never stacks
 - **Connected families** 🤝 — two families' kids can message and call each other once one parent invites and the other accepts (multi-select both ways; either can disconnect). Nothing else is shared. Kids get an "Ask your adult" button, usable once a day. Parents can add a **family photo** (camera roll or camera; shrunk in the browser) and an optional contact email
+- **Two leaderboard rankings** — by XP (how much you've played) or by accuracy (how often you're right: 9/10 ties with 900/1000; needs 10 answers). Connected families' kids appear on each other's board
 - **Family leaderboard** — everyone ranked by XP with levels, streaks, badges, and Sparks
 - **Post-quest standings** — every results screen ends with a compare-and-contrast moment: your rank, the real XP gap to the player just ahead (and behind), and who leads the board
 - **Combine-profiles offer** — a parent can queue a `merge_offer` on a player record (`{source_pid, bonus_xp}`); after their next quest — right below the standings — the kid sees an honest pitch to fold an old profile into this one (its real XP, a reunion bonus, the level they'd land on). Accepting merges XP, stats, badges, mastery, stickers, and history, then retires the old profile
@@ -196,7 +197,7 @@ The frontend reads `VITE_API_URL` (defaults to `http://localhost:8000`).
 | `POST /api/v1/players/{id}/mail/{other}` | `{text}` send a note (≤500 chars; sender must be at `MAIL_MIN_LEVEL`+; 60/hour) |
 | `GET /api/v1/mail` | parent view: every conversation in their family |
 | `WS /api/v1/voice/ws?token=…` | Family Phone signaling: roster presence + call/accept/decline/SDP relay (players at `VOICE_CHAT_MIN_LEVEL`+) |
-| `GET /api/v1/leaderboard` | the caller's family ranked by XP |
+| `GET /api/v1/leaderboard` | the caller's family + connected families, ranked by XP; each row carries `answered`/`correct`/`accuracy` |
 | `GET /api/v1/ai/status` | is MiniMax working? `?probe=true` fires a live test call |
 | `GET /api/v1/reports` / `DELETE /api/v1/reports` | parent view: their family's flagged questions, challenge wins, lockouts |
 | `GET /api/v1/activity?days=14` | parent view: sign-ins, what happened, sign-outs |

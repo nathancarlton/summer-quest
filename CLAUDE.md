@@ -104,9 +104,10 @@ Not commitments; a place so good ideas stop living in chat scrollback.
 - **A connection is the only door through the family boundary**
   (`backend/app/connections.py`): one family's parent invites, the other's
   accepts, and then — and only then — their kids can use Messages and the
-  phone with each other (always both; check with `engine.can_talk`).
-  Rosters, leaderboards, activity, reports and resets NEVER follow a
-  connection. Kids can only ask their own parents (`ask`, once per 24h) and
+  phone with each other (always both; check with `engine.can_talk`) and
+  appear on each other's leaderboard (`engine.leaderboard`, one line each:
+  name, level, XP, streak, badges, accuracy). Login rosters, activity,
+  reports and resets NEVER follow a connection. Kids can only ask their own parents (`ask`, once per 24h) and
   never see the family list. Family photos are for the family plus
   invited/connected families (`may_see_photo`). The wording parents see
   lives in `connections.INFO`, `frontend/public/faq.html` and

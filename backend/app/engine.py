@@ -96,27 +96,61 @@ def move_player(p, family_id):
     return p
 
 
-def leaderboard(family_id):
-    """One family's standings, ranked by XP. Ties break alphabetically."""
+# Accuracy needs a few answers behind it before it means anything: one lucky
+# answer shouldn't read as 100%. Below this, a player is shown but unranked.
+ACCURACY_MIN_ANSWERS = 10
+
+
+def leaderboard(family_id, with_friends=True):
+    """A family's standings — plus, by default, the players of every family
+    their parents have CONNECTED with (connections.py), tagged with that
+    family's name. Rows come ranked by XP (ties alphabetical); each also
+    carries answered/correct/accuracy so the board can be ranked by how
+    often a player is RIGHT instead of how much they've played: 9 of 10 and
+    900 of 1000 are the same 90%."""
+    groups = [(family_id, None)]
+    if with_friends:
+        for other in sorted(connections.connected_ids(family_id)):
+            fam = families.get(other)
+            if fam:
+                groups.append((other, fam["name"]))
     rows = []
-    for p in list_players(family_id):
-        p = _normalize(p)
-        num, title, _ = profile_mod.level_info(p["xp"])
-        rows.append({
-            "id": p["id"],
-            "name": p["name"],
-            "xp": p["xp"],
-            "streak": p["streak"],
-            "level_num": num,
-            "level_title": title,
-            "badges": len(p["badges"]),
-            "sparks": p.get("sparks", 0),
-            "stickers": sum(p.get("stickers", {}).values()),
-            "sessions": p.get("sessions_completed", 0),
-            "last_played": p.get("last_played"),
-        })
+    for fid, family_name in groups:
+        for p in list_players(fid):
+            rows.append(_board_row(p, family_name))
     rows.sort(key=lambda r: (-r["xp"], r["name"].lower()))
     return rows
+
+
+def _board_row(p, family_name):
+    p = _normalize(p)
+    num, title, _ = profile_mod.level_info(p["xp"])
+    answered = int(p["totals"].get("answered", 0))
+    correct = int(p["totals"].get("correct", 0))
+    return {
+        "id": p["id"],
+        "name": p["name"],
+        # None = one of the viewer's own family; else the connected family.
+        "family": family_name,
+        "friend": family_name is not None,
+        # Quest + chapter-quiz answers (expeditions pay Sparks and aren't
+        # counted). accuracy is a percentage to one decimal, or None
+        # until there are enough answers for it to be fair.
+        "answered": answered,
+        "correct": correct,
+        "accuracy": (round(1000 * correct / answered) / 10
+                     if answered >= ACCURACY_MIN_ANSWERS else None),
+        "accuracy_min": ACCURACY_MIN_ANSWERS,
+        "xp": p["xp"],
+        "streak": p["streak"],
+        "level_num": num,
+        "level_title": title,
+        "badges": len(p["badges"]),
+        "sparks": p.get("sparks", 0),
+        "stickers": sum(p.get("stickers", {}).values()),
+        "sessions": p.get("sessions_completed", 0),
+        "last_played": p.get("last_played"),
+    }
 
 
 def _normalize(p):

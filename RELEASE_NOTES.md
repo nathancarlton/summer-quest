@@ -26,7 +26,12 @@ What's new for players and parents, newest first. Summer Quest is a daily
 
 - **Friends in other families.** Two families can now connect so their kids
   can message and call each other. It takes two parents: one invites, the
-  other accepts. Nothing else is shared — not scores, not activity.
+  other accepts.
+- **Friends on the leaderboard.** Kids in connected families now see each
+  other on the leaderboard, with a switch between "Everyone" and "My family".
+- **A fairer ranking: accuracy.** The leaderboard can now be ranked by how
+  often you're right, not just how much you've played. Nine right out of ten
+  ties with 900 out of 1,000. (You need ten answers to be ranked.)
 - **Invite or accept several families at once**, or all of them, from the new
   Connect tab in the Parent Zone. Either parent can disconnect at any time.
 - **Ask your adult.** Kids will find a button in Messages to ask their
@@ -85,6 +90,10 @@ What's new for players and parents, newest first. Summer Quest is a daily
 - **New "Book" font** for anyone who likes a classic storybook look.
 
 ### Fixes
+
+- **A shorter, clearer privacy page.** Rewritten so a parent can skim it: a
+  five-line summary at the top, then short lists of what is stored, why,
+  and who can see it.
 
 - **"Tap the Google button below" now really is above the button.** The
   hint used to appear underneath it.

@@ -166,12 +166,12 @@ GUIDE = [
                    "tab and ticks the invitations to Accept (or Decline) — "
                    "again one, several, or all.",
                    "Once accepted, the two families' kids appear in each "
-                   "other's Messages and Family Phone, tagged 🤝 with the "
-                   "family name. Messages and phone always open together.",
+                   "other's Messages, Family Phone and Leaderboard, tagged 🤝 "
+                   "with the family name. All three always open together.",
                    "If two families invite each other, they connect at once."]},
             {"q": "What stays separate even when connected?",
-             "a": "Everything except messages and calls: login rosters, "
-                  "leaderboards, activity, reports, password resets and each "
+             "a": "Everything except messages, calls and the leaderboard: login "
+                  "rosters, activity, reports, password resets and each "
                   "family's Parent Zone. A parent reads their OWN kids' "
                   "conversations (including with friends); they never see two "
                   "other kids' chat."},
@@ -195,6 +195,41 @@ GUIDE = [
                   "FAQ say so. Only the NAME is listed. If a family name is too "
                   "identifying, rename it on the Family tab. There is no "
                   "opt-out from the list yet."},
+        ],
+    },
+    {
+        "title": "🏆 Leaderboard: XP and accuracy",
+        "items": [
+            {"q": "Who is on a kid's leaderboard?",
+             "a": "Their own family, plus every player in families their "
+                  "parents have connected with (tagged 🤝 with the family "
+                  "name). An “Everyone / My family” switch appears once there "
+                  "are friends. The after-quest standings count friends too. "
+                  "Families that aren't connected never appear."},
+            {"q": "What do connected kids see about each other?",
+             "a": "One leaderboard line: name, level, XP, streak, badges, and "
+                  "answers right / answered. Nothing about when they play."},
+            {"q": "What are the two rankings?",
+             "a": ["⭐ XP — total earned. Rewards playing every day. This is "
+                   "the one shown first.",
+                   "🎯 Accuracy — correct answers ÷ answers. 9 of 10 and 900 "
+                   "of 1000 are both 90% and share the same rank, so a kid "
+                   "who started last week can tie one who has played all "
+                   "summer."]},
+            {"q": "Why does accuracy need 10 answers?",
+             "a": "So one lucky first answer doesn't sit at 100% above "
+                  "everyone. Under 10, a player is listed at the bottom with "
+                  "“3/10 answers” and no rank. The number is "
+                  "ACCURACY_MIN_ANSWERS in backend/app/engine.py."},
+            {"q": "Which answers count toward accuracy?",
+             "a": "Daily quests and chapter quizzes. Expeditions don't — they "
+                  "pay Sparks and were never part of the answer totals. A "
+                  "question that timed out counts as answered and wrong. A "
+                  "ruling overturned on challenge counts as right."},
+            {"q": "Could accuracy make kids play less, to protect a score?",
+             "a": "It could. XP is shown first for that reason, and both are "
+                  "always visible. If you'd rather lead with accuracy, it's a "
+                  "one-line change (the starting mode in Leaderboard.jsx)."},
         ],
     },
     {
@@ -661,6 +696,17 @@ GUIDE = [
                    "screens — it only renders with your live Google client "
                    "ID. Try it yourself: connect on the Family tab, exit, "
                    "then sign in with Google"]},
+            {"q": "Shared leaderboard + accuracy ranking (2026-11-28) — what was checked",
+             "a": ["API test, passed: an invitation alone shares nothing; "
+                   "once accepted, both families' kids appear on each other's "
+                   "board with the family tag; a third, unconnected family is "
+                   "on nobody's board; 9/10 and 900/1000 report the same 90%; "
+                   "under 10 answers is unranked; only leaderboard fields are "
+                   "sent; rosters and activity stay separate; disconnecting "
+                   "removes them at once",
+                   "Browser pass, passed: both rankings, the tie showing two "
+                   "🥈, the unranked row, the Everyone / My family switch",
+                   "NOT checked: how kids react to an accuracy ranking"]},
             {"q": "How to test changes locally",
              "a": ["Engine/API tests with AI and network mocked — never call "
                    "MiniMax from dev",

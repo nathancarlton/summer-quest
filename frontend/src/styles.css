@@ -1751,3 +1751,17 @@ select {
   color: var(--ink);
   opacity: 0.6;
 }
+
+/* ─── Leaderboard: rank-by switch ─── */
+.lb-explain {
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+.lb-who-chips {
+  justify-content: center;
+}
+
+.lb-waiting {
+  opacity: 0.65;
+}

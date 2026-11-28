@@ -427,7 +427,8 @@ def get_player(pid: str, x_player_token: str = Header(default="")):
 
 @app.get("/api/v1/leaderboard")
 def leaderboard(x_player_token: str = Header(default="")):
-    """The caller's own family, ranked."""
+    """The caller's family and the families their parents connected, ranked
+    by XP, each row carrying accuracy too."""
     p = _token_player(x_player_token)
     return engine.leaderboard(families.family_of(p))
 
