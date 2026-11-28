@@ -91,7 +91,7 @@ export default function Home({ player, active, onStart, onExpedition, onLibrary,
             {bonus > 0 ? (
               <span className="mail-badge">+30s for {bonus} more question{bonus === 1 ? '' : 's'}</span>
             ) : (
-              <span className="muted">— earn extra time on questions</span>
+              <span className="muted">— earn extra time</span>
             )}
           </button>
           <button className="btn big" onClick={onPhone}>
