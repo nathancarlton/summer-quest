@@ -5,9 +5,26 @@ import { music, sfx } from '../audio.js'
 import { api } from '../api.js'
 import { CATEGORY_LABELS, CHEERS, ENCOURAGE, pick } from '../constants.js'
 
-// Anticipation interstitial before the final question of a daily quest:
-// size up the run so far, then unleash the boss.
+// Anticipation interstitial before the boss question (the last question of a
+// daily quest or a music lesson): size up the run so far, then unleash the
+// boss. It plays out in three beats:
+//   ready  (0–3s)  an empty space where the boss will stand + "GET READY!"
+//   arrive (3–6s)  the words flip to "THE BOSS APPROACHES…" and the boss
+//                  grows from nothing to full size
+//   here   (6s on) the boss stomps in place and the fight button unlocks
+const BOSS_READY_MS = 3000
+const BOSS_ARRIVE_MS = 3000
+
 function BossIntro({ correctSoFar, total, onReady }) {
+  const [phase, setPhase] = useState('ready')
+  useEffect(() => {
+    const t1 = setTimeout(() => setPhase('arrive'), BOSS_READY_MS)
+    const t2 = setTimeout(() => setPhase('here'), BOSS_READY_MS + BOSS_ARRIVE_MS)
+    return () => {
+      clearTimeout(t1)
+      clearTimeout(t2)
+    }
+  }, [])
   const answered = total - 1
   const pct = answered ? correctSoFar / answered : 0
   let hype
@@ -21,15 +38,21 @@ function BossIntro({ correctSoFar, total, onReady }) {
     hype = 'This quest has been BRUTAL. But one mighty swing changes everything!'
   return (
     <div className="card boss-card">
-      <div className="boss-skull">👹</div>
-      <h2 className="boss-title">THE BOSS APPROACHES…</h2>
+      {/* The slot keeps its size in every phase, so nothing below it moves. */}
+      <div className="boss-slot">
+        <div className={`boss-skull boss-${phase}`} aria-hidden={phase === 'ready'}>👹</div>
+      </div>
+      {/* key = a fresh element per wording, which replays the flip. */}
+      <h2 key={phase === 'ready' ? 'ready' : 'boss'} className="boss-title boss-flip">
+        {phase === 'ready' ? 'GET READY!' : 'THE BOSS APPROACHES…'}
+      </h2>
       <p className="boss-hype">{hype}</p>
       <p className="boss-stats">
         {correctSoFar}/{answered} correct this quest · the boss is worth{' '}
         <strong>DOUBLE XP</strong>
       </p>
-      <button className="btn boss-btn big" onClick={onReady}>
-        ⚔️ FACE THE BOSS
+      <button className="btn boss-btn big" onClick={onReady} disabled={phase !== 'here'}>
+        {phase === 'here' ? '⚔️ FACE THE BOSS' : '…'}
       </button>
     </div>
   )

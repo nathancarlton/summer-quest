@@ -535,9 +535,58 @@ textarea:focus {
   padding: 32px 22px;
 }
 
+/* The boss's spot: reserved from the start, empty until it arrives. */
+.boss-slot {
+  height: 5.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .boss-skull {
   font-size: 4rem;
+  line-height: 1;
+}
+
+.boss-skull.boss-ready {
+  visibility: hidden;
+}
+
+/* 3s from nothing to full size, landing exactly where the stomp begins. */
+.boss-skull.boss-arrive {
+  animation: boss-grow 3s linear both;
+}
+
+.boss-skull.boss-here {
   animation: stomp 1s ease-in-out infinite;
+}
+
+@keyframes boss-grow {
+  from { transform: scale(0) rotate(-3deg); }
+  to { transform: scale(1) rotate(-3deg); }
+}
+
+/* The words turn over like a card when they change. */
+.boss-flip {
+  animation: boss-flip 0.6s ease-out both;
+  backface-visibility: hidden;
+}
+
+@keyframes boss-flip {
+  from { transform: perspective(400px) rotateX(-90deg); opacity: 0; }
+  to { transform: perspective(400px) rotateX(0); opacity: 1; }
+}
+
+.boss-btn:disabled {
+  opacity: 0.45;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boss-skull.boss-arrive,
+  .boss-skull.boss-here,
+  .boss-flip {
+    animation: none;
+  }
 }
 
 @keyframes stomp {

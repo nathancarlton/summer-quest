@@ -827,6 +827,17 @@ GUIDE = [
                    "started the next round",
                    "NOT checked: on a real iPhone, and chapter quizzes "
                    "specifically (they share the same code path)"]},
+            {"q": "Boss intro animation (2026-11-28) — what was checked",
+             "a": ["Browser test, timed, passed: 0–3 s shows “GET READY!” "
+                   "over an empty spot; at 3 s the words flip to “THE BOSS "
+                   "APPROACHES…” and the boss grows from 0% to 100% by 6 s, "
+                   "then stomps as before; nothing on the card shifts "
+                   "position; the fight button unlocks at 6 s; the question "
+                   "clock only starts after it's tapped",
+                   "Applies to every boss: daily quests and music lessons",
+                   "NOT checked: how it feels on a real phone, or whether six "
+                   "seconds is too long the tenth time. The two timings are "
+                   "BOSS_READY_MS and BOSS_ARRIVE_MS in Quest.jsx"]},
             {"q": "How to test changes locally",
              "a": ["Engine/API tests with AI and network mocked — never call "
                    "MiniMax from dev",

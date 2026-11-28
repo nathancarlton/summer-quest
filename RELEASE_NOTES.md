@@ -49,6 +49,12 @@ What's new for players and parents, newest first. Summer Quest is a daily
   works, and what keeps kids safe. Look for "Parents' FAQ" at the bottom of
   the sign-in screen.
 
+### Boss battles
+
+- **A bigger entrance.** Before every boss question the screen now says "GET
+  READY!" over an empty spot. Three seconds later the words flip to "THE
+  BOSS APPROACHES…" and the boss grows into view before the fight begins.
+
 ### Learn music
 
 - **A new subject: music.** Tap "Begin Learning Music" on the home screen.
