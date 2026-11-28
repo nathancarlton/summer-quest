@@ -394,7 +394,7 @@ so they work across everyone):
   pool (capped per category) that tops up all players' sessions and
   expeditions, so one player's brewing benefits the whole family.
 
-Generated multiple-choice sets are also screened for **length tells** — a
+Reading questions are also screened for **setting leaks** — an option that mentions the session's theme ("the treehouse city") when the passage never does is dropped, because each question must be answerable on its own; the generation prompt says the same, and asks for one consistent capitalization of any invented place name. Generated multiple-choice sets are also screened for **length tells** — a
 question whose correct option is dramatically longer than the others (the
 "thorough-sounding answer is right" giveaway) is dropped, and the prompts
 instruct the model to make wrong options the detailed-sounding ones as often

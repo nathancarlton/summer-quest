@@ -365,6 +365,18 @@ GUIDE = [
                    "Parser bumped to v7 so every book re-parses on its next "
                    "open (chapter numbering is unchanged; chapter 0 of "
                    "Treasure Island / Oz is the same text, now unquizzable)"]},
+            {"q": "Question self-containment (2026-11-28) — what was checked",
+             "a": ["Two live questions were corrected in the database by hand "
+                   "(“tree trunk”; an option that named “the treehouse city” "
+                   "when its passage only said “the city”), and a queued "
+                   "session's mixed “Treehouse City” / “treehouse city” was "
+                   "made consistently lowercase",
+                   "Unit test, passed: the Talia question is dropped by the new "
+                   "setting-leak filter; a passage that names the setting is "
+                   "kept; non-passage questions are never affected",
+                   "NOT tested: whether MiniMax follows the new stand-alone "
+                   "rule in practice — skim a few fresh quests for options "
+                   "that name a place the passage didn't"]},
             {"q": "How to test changes locally",
              "a": ["Engine/API tests with AI and network mocked — never call "
                    "MiniMax from dev",

@@ -4,6 +4,7 @@ Generates question sets and grades open-ended answers. All AI calls
 degrade gracefully: on any failure, callers fall back to the offline bank
 or local grading.
 """
+import functools
 import json
 import random
 import re
@@ -64,6 +65,14 @@ unless the given theme explicitly features them — real-world wonder (science, 
 sports, animals, inventions, weird history) beats recycled fantasy. \
 Never say where things appear on screen (no "below", "above", "following", \
 "to the right"); the layout varies, so write "this sentence" or "the passage". \
+EVERY QUESTION STANDS ALONE: the student sees one question at a time, in any \
+order, with no memory of the others. A question, its passage, its options and \
+its explanation may only refer to people, places and details that THIS \
+question's own text introduces — never to the theme's setting or to another \
+question. If the passage says "the city", the options say "the city", not the \
+theme's name. The theme is scenery, not a proper noun: describe it in lowercase \
+("the treehouse city", "the space station"); if you do invent a proper name, \
+capitalize it the same way every time it appears. \
 Return ONLY a JSON array, no prose, no markdown fences."""
 
 # {theme} is shared across every batch in a session so the whole quest feels
@@ -261,7 +270,37 @@ def _length_tell(q):
     return correct_len > 25 and correct_len > 1.5 * max(others)
 
 
-def _gen_batch(prompt):
+# Words of the theme distinctive enough that their appearance in an answer
+# option, when the question and passage never use them, means the option is
+# leaning on the session's setting instead of on this question's own text.
+_THEME_STOP = {"first", "night", "come", "life", "goes", "wrong", "where",
+               "everything", "beneath", "faraway", "giant", "hidden", "secret"}
+
+
+def _theme_words(theme):
+    return {w for w in re.findall(r"[a-z]+", str(theme or "").lower())
+            if len(w) >= 5 and w not in _THEME_STOP}
+
+
+def _theme_leak(q, theme):
+    """True for a passage-based question whose options mention a theme word
+    (e.g. 'treehouse') that neither the question nor the passage contains.
+    Reading comprehension must be answerable from the passage alone — the
+    kid may never see the question that introduced the setting."""
+    if q.get("type") != "mc" or not q.get("options") or not q.get("passage"):
+        return False
+    words = _theme_words(theme)
+    if not words:
+        return False
+    own = f"{q.get('question', '')} {q.get('passage', '')}".lower()
+    for opt in q["options"]:
+        for w in words:
+            if re.search(rf"\b{w}\b", str(opt).lower()) and not re.search(rf"\b{w}\b", own):
+                return True
+    return False
+
+
+def _gen_batch(prompt, theme=None):
     text = _chat(
         [
             {"role": "system", "content": GEN_SYSTEM.format(grade=config.GRADE_LEVEL)},
@@ -275,7 +314,7 @@ def _gen_batch(prompt):
         raise ValueError("AI returned unexpected shape")
     return [_sanitize(q) for q in data
             if isinstance(q, dict) and not _looks_confused(q)
-            and not _length_tell(q)]
+            and not _length_tell(q) and not _theme_leak(q, theme)]
 
 
 # How each stored favorite reads inside the prompt. Keys line up with the
@@ -381,7 +420,7 @@ def generate_questions(la_count, math_count, weak_categories, prefs=None, theme=
         consumed += c
 
     questions = []
-    for result in _parallel_map(_safe_batch, prompts):
+    for result in _parallel_map(functools.partial(_safe_batch, theme=theme), prompts):
         questions.extend(result or [])
     if not questions:
         raise ValueError("AI returned no questions")
@@ -394,8 +433,10 @@ correct answer YOURSELF first — solve math step by step, work through grammar 
 reading carefully, recall facts precisely — and only then judge the official letter.
 A question is BAD if: the true answer is not among the options, the official \
 letter points at the wrong option, more than one option is defensibly correct, \
-the story forces impossible values (like a fraction of a physical object), or \
-the question is unanswerable as written.
+the story forces impossible values (like a fraction of a physical object), \
+the question is unanswerable as written, or — for a question with a passage — \
+an option depends on a named place, person or event that appears nowhere in \
+the question or passage (the student sees this one question by itself).
 
 Questions (JSON): {problems}
 
@@ -437,11 +478,11 @@ def verify_mc(questions):
     return [q for i, q in enumerate(questions) if i not in bad]
 
 
-def _safe_batch(prompt):
+def _safe_batch(prompt, theme=None):
     """Run one batch, swallowing its error so one slow/failed call doesn't
     sink the whole set — we return what the other batches produced."""
     try:
-        return _gen_batch(prompt)
+        return _gen_batch(prompt, theme)
     except Exception:
         return []
 
