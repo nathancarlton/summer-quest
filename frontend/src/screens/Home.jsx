@@ -53,7 +53,8 @@ export default function Home({ player, active, onStart, onExpedition, onLibrary,
           ) : hasActive ? (
             // An unfinished session must be finished — no fresh starts.
             <button className="btn primary big" onClick={onStart}>
-              ▶️ Finish your {active.kind === 'expedition' ? 'expedition' : 'quest'}!{' '}
+              ▶️ Finish your{' '}
+              {active.kind === 'expedition' ? 'expedition' : active.kind === 'reading' ? 'chapter quiz' : 'quest'}!{' '}
               (Question {Math.min(active.answered + 1, active.total)}/{active.total})
             </button>
           ) : (

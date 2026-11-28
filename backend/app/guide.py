@@ -205,6 +205,26 @@ GUIDE = [
         ],
     },
     {
+        "title": "📖 Reading Room rules",
+        "items": [
+            {"q": "When does the quiz button appear?",
+             "a": "Only after the kid has scrolled to the end of the chapter "
+                  "text (short chapters unlock at once; a chapter finished "
+                  "earlier stays unlocked). Front matter — a dedication, a poem "
+                  "to the reader, an author's introduction — is readable but "
+                  "has no quiz at all: asked about a poem, the AI answers from "
+                  "its memory of the story, which the kid hasn't read."},
+            {"q": "A kid got interrupted mid-quiz",
+             "a": "Every quest, expedition and chapter quiz has ⏸ Pause in the "
+                  "top-left. It goes back to camp; the home button then says "
+                  "“Finish your quest / expedition / chapter quiz” and resumes "
+                  "at the same question with earlier answers locked in. The "
+                  "clock for the current question restarts on resume. The "
+                  "browser's own Back button leaves the app — the in-app "
+                  "buttons are the way back."},
+        ],
+    },
+    {
         "title": "❓ FAQ",
         "items": [
             {"q": "A kid's device suddenly asks for a family code. Why?",
@@ -331,6 +351,20 @@ GUIDE = [
                    "manifest, toggle, no console errors with an empty manifest. "
                    "NOT tested: actual playback, autoplay unlock on iOS, music "
                    "crossfades. Check on a phone once the first files land."]},
+            {"q": "Reading Room quiz gate + Pause (2026-11-28) — what was checked",
+             "a": ["API test, passed: a front-matter chapter (dedication, poem, "
+                   "author's note) reports quizzable:false, the quiz start "
+                   "returns 409 and no quiz is brewed for it; a real chapter "
+                   "still quizzes",
+                   "Browser pass, passed: a long chapter shows “read to the "
+                   "end” with no quiz button until scrolled to the bottom, then "
+                   "the button; the front-matter part shows “no quiz for this "
+                   "part”; ⏸ Pause in a quest returns home, the home button "
+                   "says Finish your quest, and resuming lands on the same "
+                   "question with answers kept",
+                   "Parser bumped to v7 so every book re-parses on its next "
+                   "open (chapter numbering is unchanged; chapter 0 of "
+                   "Treasure Island / Oz is the same text, now unquizzable)"]},
             {"q": "How to test changes locally",
              "a": ["Engine/API tests with AI and network mocked — never call "
                    "MiniMax from dev",

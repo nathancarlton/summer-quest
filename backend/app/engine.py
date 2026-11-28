@@ -1227,6 +1227,12 @@ def brew_reading_quiz_in_background(book, chapter):
     """Generate the chapter's quiz while the kid is reading — one quiz per
     chapter, cached and shared by the whole family. No-op if cached,
     already brewing, or no API key."""
+    try:
+        ch, _ = books.get_chapter(book, chapter)
+        if not books.quizzable(ch, chapter):
+            return  # a dedication or author's note gets no quiz
+    except Exception:
+        return
     if not config.MINIMAX_API_KEY:
         return
     key = _quiz_key(book, chapter)
@@ -1277,6 +1283,7 @@ def open_chapter(p, book, chapter):
         "text": ch["text"],
         "finished_through": prog["finished"],
         "quizzed": chapter in prog["quizzed"],
+        "quizzable": books.quizzable(ch, chapter),
         "quiz_ready": bool(storage.get_json(_quiz_key(book, chapter))),
     }
 
@@ -1304,6 +1311,9 @@ def start_reading_quiz(p, book, chapter):
         return _resume_payload(active, p)
     if book not in books.BOOKS:
         raise KeyError(book)
+    ch, _ = books.get_chapter(book, chapter)
+    if not books.quizzable(ch, chapter):
+        raise ValueError("There's no quiz for this part — the story starts in the next chapter!")
     qs = storage.get_json(_quiz_key(book, chapter))
     if not qs:
         brew_reading_quiz_in_background(book, chapter)

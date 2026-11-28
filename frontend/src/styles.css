@@ -1531,3 +1531,18 @@ select {
 .sound-toggle:hover {
   opacity: 1;
 }
+
+/* ─── Reader quiz gate + quest pause ─── */
+.reader-end {
+  height: 1px;
+}
+
+.reader-locked {
+  font-size: 0.9rem;
+}
+
+.q-pause {
+  opacity: 0.75;
+  text-decoration: none;
+  margin-right: 8px;
+}

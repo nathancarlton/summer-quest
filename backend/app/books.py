@@ -42,7 +42,7 @@ BOOKS = {
 
 # Bump to invalidate every cached book and re-parse on next open (the meta
 # record carries this; a mismatch is treated as a cache miss).
-PARSER_VERSION = 6
+PARSER_VERSION = 7  # v7: front matter is flagged so it's never quizzed
 
 _fetch_locks = {}
 _locks_guard = threading.Lock()
@@ -202,7 +202,16 @@ def _front_matter(text):
     body = _unwrap("\n".join(out))
     if len(body) < 500:
         return None
-    return {"title": "Introduction", "text": body}
+    # Readable, but never quizzed: a dedication, a poem to the reader, an
+    # author's note — ask an AI for questions about those and it answers
+    # from its memory of the STORY, which the kid hasn't read yet.
+    return {"title": "Introduction", "text": body, "front": True}
+
+
+def quizzable(chapter, index):
+    """Front matter has no quiz. The title check covers chapter records
+    cached by parsers before the `front` flag existed."""
+    return not chapter.get("front") and not (index == 0 and chapter.get("title") == "Introduction")
 
 
 def _split_chapters(text):

@@ -360,7 +360,7 @@ export default function App() {
   if (screen === 'createSecret')
     return <CreateSecret player={pending} onSuccess={onAuthed} onBack={switchPlayer} />
   if (screen === 'quest')
-    return <Quest quest={quest} onFinish={finishQuest} />
+    return <Quest quest={quest} onFinish={finishQuest} onExit={goHome} />
   if (screen === 'summary')
     return <Summary summary={summary} onHome={goHome} />
   if (screen === 'stats')

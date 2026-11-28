@@ -9,17 +9,36 @@ export default function Reader({ player, book, chapter, onQuiz, onNavigate, onBa
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [quizState, setQuizState] = useState('idle') // idle|starting|brewing
+  const [reachedEnd, setReachedEnd] = useState(false)
   const topRef = useRef(null)
+  const endRef = useRef(null)
 
   useEffect(() => {
     setData(null)
     setError('')
     setQuizState('idle')
+    setReachedEnd(false)
     api.chapter(player.id, book, chapter).then((d) => {
       setData(d)
       topRef.current?.scrollIntoView()
     }).catch((e) => setError(e.message))
   }, [player.id, book, chapter])
+
+  // The quiz button appears only once the kid has scrolled to the end of the
+  // chapter text (a short chapter unlocks immediately). A chapter already
+  // finished earlier stays unlocked.
+  useEffect(() => {
+    if (!data || !endRef.current || typeof IntersectionObserver === 'undefined') {
+      if (data) setReachedEnd(true)
+      return undefined
+    }
+    const obs = new IntersectionObserver(
+      (entries) => entries.some((en) => en.isIntersecting) && setReachedEnd(true),
+      { rootMargin: '0px 0px 80px 0px' },
+    )
+    obs.observe(endRef.current)
+    return () => obs.disconnect()
+  }, [data])
 
   const takeQuiz = async () => {
     setQuizState('starting')
@@ -84,9 +103,14 @@ export default function Reader({ player, book, chapter, onQuiz, onNavigate, onBa
               <p key={i} className="reader-para">{t}</p>
             )
           })}
+          <div ref={endRef} className="reader-end" aria-hidden="true" />
         </div>
         <div className="stack">
-          {!data.quizzed && (
+          {data.quizzable === false ? (
+            <p className="muted center-text">
+              📖 No quiz for this part — the story starts in the next chapter.
+            </p>
+          ) : data.quizzed ? null : reachedEnd || data.finished_through > data.index ? (
             <button
               className="btn primary big"
               onClick={takeQuiz}
@@ -96,6 +120,10 @@ export default function Reader({ player, book, chapter, onQuiz, onNavigate, onBa
                 ? 'Getting your quiz…'
                 : '📝 Quiz this chapter (+XP)'}
             </button>
+          ) : (
+            <p className="muted center-text reader-locked">
+              📖 Read to the end of the chapter to unlock its quiz.
+            </p>
           )}
           {quizState === 'brewing' && (
             <p className="muted center-text">

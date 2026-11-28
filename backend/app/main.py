@@ -557,6 +557,8 @@ def start_reading_quiz(pid: str, book: str, chapter: int,
             425, "The quiz for this chapter is still being written — "
                  "keep reading and try again in a minute!"
         )
+    except ValueError as e:  # front matter: no quiz by design
+        raise HTTPException(409, str(e))
 
 
 class AnswerBody(BaseModel):
