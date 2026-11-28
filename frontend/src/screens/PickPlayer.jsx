@@ -1,5 +1,6 @@
 import FontPicker from '../FontPicker.jsx'
 import GoogleButton, { googleEnabled } from '../GoogleButton.jsx'
+import FamilyPhoto from '../FamilyPhoto.jsx'
 import SoundToggle from '../SoundToggle.jsx'
 import ThemePicker from '../ThemePicker.jsx'
 
@@ -14,6 +15,11 @@ export default function PickPlayer({ family, roster, notice, onPick, onNew, onGo
     <div className="shell center">
       <h1 className="logo">🗺️ Summer Quest</h1>
       <div className="card">
+        {family?.photo_ts && (
+          <div className="pick-photo">
+            <FamilyPhoto fid={family.id} ts={family.photo_ts} auth={{ code: family.code }} size="lg" name={family.name} />
+          </div>
+        )}
         {family?.name && <div className="label">👪 {family.name}</div>}
         <h2>Who's playing today?</h2>
         <div className="stack">
@@ -52,6 +58,10 @@ export default function PickPlayer({ family, roster, notice, onPick, onNew, onGo
       <button className="link" onClick={onLeaveFamily}>
         Not your family? Use a different family code
       </button>
+      <p className="foot-links">
+        <a href="/faq.html" target="_blank" rel="noopener">Parents' FAQ</a>
+        <a href="/privacy.html" target="_blank" rel="noopener">Privacy</a>
+      </p>
     </div>
   )
 }

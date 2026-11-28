@@ -138,6 +138,128 @@ GUIDE = [
         ],
     },
     {
+        "title": "🤝 Connecting families (messages + phone across families)",
+        "items": [
+            {"q": "How do two families connect?",
+             "a": ["Parent Zone → 🤝 Connect. Every OTHER family is listed by "
+                   "name only. Tick one, several, or “Select all”, then Invite.",
+                   "A parent in each invited family opens their own Connect "
+                   "tab and ticks the invitations to Accept (or Decline) — "
+                   "again one, several, or all.",
+                   "Once accepted, the two families' kids appear in each "
+                   "other's Messages and Family Phone, tagged 🤝 with the "
+                   "family name. Messages and phone always open together.",
+                   "If two families invite each other, they connect at once."]},
+            {"q": "What stays separate even when connected?",
+             "a": "Everything except messages and calls: login rosters, "
+                  "leaderboards, activity, reports, password resets and each "
+                  "family's Parent Zone. A parent reads their OWN kids' "
+                  "conversations (including with friends); they never see two "
+                  "other kids' chat."},
+            {"q": "How does a parent undo it?",
+             "a": "Connect tab → tick the family under Connected families → "
+                  "Disconnect. Either side can, without asking. It applies to "
+                  "the very next message or call. Old conversations stay "
+                  "readable to each kid's own parent."},
+            {"q": "What is “Ask your adult”?",
+             "a": "A button at the bottom of a kid's Messages screen. The kid "
+                  "types who they'd like to connect with; it goes ONLY to their "
+                  "own parents, at the top of the Connect tab. Once per 24 "
+                  "hours per kid. Kids never see the list of families and can't "
+                  "connect anyone."},
+            {"q": "Can I manage a family's connections as developer?",
+             "a": "Yes — pick the family in “Viewing”, then the Connect tab acts "
+                  "as that family. With “All families” selected there is "
+                  "nothing to connect."},
+            {"q": "Every parent can see every family's name. Is that OK?",
+             "a": "That's what you asked for, and the privacy page and public "
+                  "FAQ say so. Only the NAME is listed. If a family name is too "
+                  "identifying, rename it on the Family tab. There is no "
+                  "opt-out from the list yet."},
+        ],
+    },
+    {
+        "title": "📸 Family photos",
+        "items": [
+            {"q": "How does a parent add one?",
+             "a": "Parent Zone → Family tab → “Choose a photo” (the phone's own "
+                  "picker: camera roll, files) or “Take a photo” (straight to "
+                  "the camera). Any size works — the browser shrinks it to at "
+                  "most 1600 pixels a side before sending, so nobody is told "
+                  "their file is too big."},
+            {"q": "Who can see a family's photo?",
+             "a": "The family itself (it shows on their “Who's playing?” "
+                  "screen), families with an invitation either way or a "
+                  "connection, and you. A family merely browsing the list sees "
+                  "names with a placeholder."},
+            {"q": "Where are photos stored, and how much room is there?",
+             "a": "In the same Supabase database as everything else, one "
+                  "photo per family (a new one replaces the old). Each is "
+                  "typically 200–500 KB, so even dozens of families are a tiny "
+                  "share of the 500 MB free tier."},
+            {"q": "Only parents can upload — not kids.",
+             "a": "Deliberate: a parent's login is the check on what gets "
+                  "shown to other families."},
+        ],
+    },
+    {
+        "title": "📧 Email — ready but switched OFF",
+        "items": [
+            {"text": "The app sends no email until you set it up. The status "
+                     "box at the top of this page says whether it's on."},
+            {"q": "What will it send once on?",
+             "a": ["To a family's saved parent email (Family tab → Parent "
+                   "email): “<Family> would like to connect” when invited, with "
+                   "the feature list, the safety points and a link to the "
+                   "public FAQ; and “<Family> accepted your invitation”.",
+                   "Nothing else, and never to kids."]},
+            {"q": "Which service?",
+             "a": "Resend (resend.com). It's a plain web API — no mail server — "
+                  "and its free plan covers far more than a few families need "
+                  "(check the current limits when you sign up). The catch: it "
+                  "will only send to other people from a domain you own."},
+            {"step": "At a computer: sign up at resend.com and add your domain "
+                     "(Domains → Add). It shows a few DNS records."},
+            {"step": "In your domain registrar's DNS settings, add those "
+                     "records exactly. Back in Resend, press Verify (can take "
+                     "a few minutes to an hour)."},
+            {"step": "Resend → API Keys → create a key with “Sending access”."},
+            {"step": "Render dashboard → the backend service → Environment → "
+                     "add RESEND_API_KEY (the key), EMAIL_FROM (for example "
+                     "Summer Quest <hello@yourdomain.com>) and PUBLIC_APP_URL "
+                     "(the web address of the game). Save; Render restarts."},
+            {"step": "Check the status box here says email is on, save your "
+                     "own address on your family, and have another family "
+                     "invite yours to test."},
+            {"q": "No domain?",
+             "a": "Then email can't go to other parents — every reputable free "
+                  "service requires a verified domain now, because Gmail and "
+                  "others reject mail that isn't authenticated. A domain is "
+                  "about $10–15 a year. Until then the Connect tab works fine "
+                  "without email: parents just see invitations when they open "
+                  "it, and you can text them."},
+            {"q": "Is the email path tested?",
+             "a": "With a stand-in for Resend, yes (content, recipients, off by "
+                  "default). It has never sent a real email — the first real "
+                  "one is yours to test."},
+        ],
+    },
+    {
+        "title": "🌐 Public pages",
+        "items": [
+            {"q": "Where is the parents' FAQ?",
+             "a": "/faq.html on the web app — public, no sign-in. It's linked "
+                  "from the family-code and “Who's playing?” screens, the "
+                  "Connect tab, the privacy page and invitation emails. The "
+                  "file is frontend/public/faq.html."},
+            {"q": "Keep three things in step",
+             "a": "The safety and feature points live in three places: "
+                  "connections.INFO (the in-app card and emails), "
+                  "frontend/public/faq.html, and frontend/public/privacy.html. "
+                  "Change one, check the others."},
+        ],
+    },
+    {
         "title": "⌨️ Typing Practice and the question clock",
         "items": [
             {"q": "What is it?",
@@ -394,6 +516,32 @@ GUIDE = [
                    "parents can't use the button",
                    "Browser pass, passed: remove from Home, appears under “Not "
                    "in a family yet”, move into a new family"]},
+            {"q": "Connections, photos, ask-your-adult, email (2026-11-28) — what was checked",
+             "a": ["API test, passed: nothing crosses before BOTH parents "
+                   "agree; multi-family invite and accept; the inviter can't "
+                   "accept their own invite; kids' tokens can't invite or "
+                   "accept; messages and phone open together; with A–B and B–C "
+                   "connected, A and C still can't see or call each other; "
+                   "disconnect applies to the next call; leaderboards, rosters, "
+                   "activity and resets stay separate; parents see only "
+                   "threads involving their own kids",
+                   "Ask your adult: once per 24 h, reaches only the kid's own "
+                   "parents, another family can't dismiss it",
+                   "Photos: only parents upload; non-images refused; visible "
+                   "to own family, invited and connected families only",
+                   "Email (with a stand-in for Resend): nothing sent while "
+                   "unconfigured; invitation and acceptance reach the right "
+                   "saved address with FAQ link, features and safety text; a "
+                   "hostile family name can't inject HTML",
+                   "Browser pass, passed: photo upload (a 2400×1800 image "
+                   "stored as 1600×1200), invite two, accept, friend tagged in "
+                   "the kid's Messages, ask flow and next-day block, parent "
+                   "sees the request, disconnect, photo on the picker, public "
+                   "FAQ page",
+                   "NOT tested: a real email through Resend; the camera and "
+                   "photo picker on a real phone (iPhone HEIC photos "
+                   "especially); a real call between two connected families; "
+                   "how the FAQ and emails read to an actual parent"]},
             {"q": "How to test changes locally",
              "a": ["Engine/API tests with AI and network mocked — never call "
                    "MiniMax from dev",

@@ -101,6 +101,19 @@ Not commitments; a place so good ideas stop living in chat scrollback.
   bookkeeping, never for something a kid or parent sees. There is no
   pre-auth global roster — the login roster needs the family code. The
   question bank, blocklist, and cached books/quizzes stay global on purpose.
+- **A connection is the only door through the family boundary**
+  (`backend/app/connections.py`): one family's parent invites, the other's
+  accepts, and then — and only then — their kids can use Messages and the
+  phone with each other (always both; check with `engine.can_talk`).
+  Rosters, leaderboards, activity, reports and resets NEVER follow a
+  connection. Kids can only ask their own parents (`ask`, once per 24h) and
+  never see the family list. Family photos are for the family plus
+  invited/connected families (`may_see_photo`). The wording parents see
+  lives in `connections.INFO`, `frontend/public/faq.html` and
+  `privacy.html` — keep all three in step.
+- **Email is off unless `RESEND_API_KEY` + `EMAIL_FROM` are set**
+  (`backend/app/mailer.py`). Only parents are ever emailed, only about
+  invitations, and sending must never block or fail a request.
 - **Parent Zone** (`/api/v1/reports`, `/api/v1/activity`, `/api/v1/mail`,
   `/api/v1/family`) holds kids' session history. `_require_reports_auth` is
   the one gate and RETURNS A SCOPE — a family id for a parent (family code +

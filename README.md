@@ -21,6 +21,7 @@ Comes in two forms that share the same game engine:
 - **Reading Room** 📖 — eight public-domain classics (Treasure Island, The Call of the Wild, The Wonderful Wizard of Oz, Alice in Wonderland, Tarzan of the Apes, The Adventures of Sherlock Holmes, and both Verne voyages) served chapter by chapter with per-kid progress. Opening a chapter starts brewing a 3-question AI comprehension quiz about *that exact chapter* — finish reading, take the quiz, earn regular XP (which also feeds the reading-category stats). Texts fetch once from Project Gutenberg and cache in the database; one quiz per chapter is shared family-wide. Reading pays nothing by itself — the quiz is the XP gate, so clicking "next" through a book earns zero
 - **Question quality pipeline** — generated questions pass a confused-explanation filter and an **adversarial answer-key audit** (an independent AI pass re-solves every multiple-choice question) before earning a `verified` flag; the serve gate refuses to hand a learner anything unverified. If a bad one still slips through, the challenge button catches it and auto-reports it
 - **Typing Practice** ⌨️ — nine very basic two-handed typing drills (home row first, an on-screen keyboard coloured by hand, a finger hint for every key). Passing one earns **+30 seconds on the next 10 questions** — for kids who run out the clock typing, not thinking. Tops up to 10, never stacks
+- **Connected families** 🤝 — two families' kids can message and call each other once one parent invites and the other accepts (multi-select both ways; either can disconnect). Nothing else is shared. Kids get an "Ask your adult" button, usable once a day. Parents can add a **family photo** (camera roll or camera; shrunk in the browser) and an optional contact email
 - **Family leaderboard** — everyone ranked by XP with levels, streaks, badges, and Sparks
 - **Post-quest standings** — every results screen ends with a compare-and-contrast moment: your rank, the real XP gap to the player just ahead (and behind), and who leads the board
 - **Combine-profiles offer** — a parent can queue a `merge_offer` on a player record (`{source_pid, bonus_xp}`); after their next quest — right below the standings — the kid sees an honest pitch to fold an old profile into this one (its real XP, a reunion bonus, the level they'd land on). Accepting merges XP, stats, badges, mastery, stickers, and history, then retires the old profile
@@ -67,6 +68,8 @@ First run asks for the learner's name and creates their profile (one profile per
 | `MINIMAX_MODEL` | `MiniMax-M3` | Any MiniMax chat model |
 | `SYNC_URL` | blank | Backend base URL for CLI sync. Blank = sync disabled. |
 | `SYNC_TOKEN` | blank | The **developer key**: CLI sync, creating families, and a Parent Zone view across every family (see [Families](#families)) |
+| `RESEND_API_KEY` / `EMAIL_FROM` | blank | Backend only: switch on invitation emails via [Resend](https://resend.com) (needs a verified domain). Blank = the app sends no email |
+| `PUBLIC_APP_URL` | blank | Backend only: the web app's address, for links in emails (falls back to the first `CORS_ORIGINS` entry) |
 | `GOOGLE_CLIENT_ID` | blank | Backend only: OAuth client ID that turns on "Sign in with Google" (see [Google sign-in](#google-sign-in-optional)) |
 | `QUESTIONS_PER_SESSION` | `10` | Session length |
 | `LA_RATIO` | `0.7` | Language arts share of each session |
@@ -97,6 +100,8 @@ backend/app/      # FastAPI backend (imports quest/ directly — no duplication)
   voice.py        # Family Phone signaling (WebSocket switchboard for WebRTC)
   mail.py         # Messages: private notes between players + parent view
   families.py     # families: codes, parent passwords, the home family
+  connections.py  # family-to-family connections, kids' requests, family photos
+  mailer.py       # outgoing email (Resend) — off until configured
   typing_tutor.py # Typing Practice drills + the extra-time bonus
   storage.py      # SQLite locally, Postgres via DATABASE_URL in production
 frontend/         # React (Vite) app for Vercel
@@ -198,6 +203,11 @@ The frontend reads `VITE_API_URL` (defaults to `http://localhost:8000`).
 | `POST /api/v1/families/login` | `{code, password}` → parent token for that family's Parent Zone |
 | `GET /api/v1/family` | the family in view (code, players); for the developer also the list of all families |
 | `POST /api/v1/family/code` · `/password` · `/name` | rotate the family code, change the parent password, rename the family |
+| `GET /api/v1/connections` | parent view: every other family by name + status, kids' requests, the invite info |
+| `POST /api/v1/connections/invite` · `/accept` · `/remove` | `{family_ids: [...]}` — invite, accept, or decline/cancel/disconnect several families at once |
+| `POST /api/v1/players/{id}/ask-connect` | a kid asks their own parents to connect a friend's family (`{note}`, once per 24h) |
+| `PUT` / `DELETE /api/v1/family/photo` · `GET /api/v1/families/{id}/photo` | family photo (visible to the family and to invited/connected families) |
+| `POST /api/v1/family/email` | optional parent contact email for invitation emails |
 | `POST /api/v1/families` | **developer only**: invite a family → its code + a one-time parent password |
 | `POST /api/v1/families/{id}/password/reset` | **developer only**: mint a new one-time parent password |
 | `POST /api/v1/players/{id}/family` | **developer only**: move a player to another family |

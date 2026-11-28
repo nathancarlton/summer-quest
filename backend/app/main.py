@@ -25,6 +25,8 @@ player can see of another — roster, leaderboard, mail, phone — stops at
 that boundary. A device learns its family from the family code; a parent
 opens their own family's Parent Zone with the family code + parent password.
 """
+import base64
+import binascii
 import hmac
 import os
 import time
@@ -32,12 +34,13 @@ from typing import Optional
 
 from fastapi import Body, Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 
 from quest import config
 
-from . import engine, families, guide, mail, security, storage, typing_tutor, voice
+from . import (connections, engine, families, guide, mail, mailer, security,
+               storage, typing_tutor, voice)
 
 app = FastAPI(title="Summer Quest API", version="1.1.0")
 app.include_router(voice.router)
@@ -113,10 +116,11 @@ def _token_player(token):
 
 
 def _family_member_or_404(pid, player):
-    """Another player addressed by `player` — must share their family. A
-    stranger's id answers exactly like one that doesn't exist."""
+    """Another player addressed by `player` — must be in their family, or in
+    a family their parents have connected. A stranger's id answers exactly
+    like one that doesn't exist."""
     other = engine.get_player(pid)
-    if other is None or not engine.same_family(player, other):
+    if other is None or not engine.can_talk(player, other):
         raise HTTPException(404, "player not found")
     return other
 
@@ -624,6 +628,26 @@ def report_issue(qid: str, body: ReportBody,
     return {"ok": True}
 
 
+# ─── Ask your adult ──────────────────────────────────────────────────────────
+
+class AskBody(BaseModel):
+    note: str = Field(min_length=1, max_length=connections.ASK_NOTE_MAX)
+
+
+@app.post("/api/v1/players/{pid}/ask-connect",
+          dependencies=[Depends(security.rate_limit("ask", 10, 3600))])
+def ask_connect(pid: str, body: AskBody, x_player_token: str = Header(default="")):
+    """A kid asks their OWN parents to connect with a friend's family. Once
+    a day; it lands in the Parent Zone's Connect tab. Kids never see the
+    list of other families and can't connect anyone themselves."""
+    p = _authed_player(pid, x_player_token)
+    try:
+        connections.ask(p, body.note)
+    except ValueError as e:
+        raise HTTPException(409, str(e))
+    return {"ok": True, "ask_wait_seconds": connections.ask_wait_seconds(p)}
+
+
 # ─── Typing Practice ─────────────────────────────────────────────────────────
 
 @app.get("/api/v1/players/{pid}/typing")
@@ -764,6 +788,7 @@ def _family_payload(fam):
     return {
         **families.public(fam),
         "has_parent_password": bool(fam.get("parent_hash")),
+        "parent_email": fam.get("parent_email", ""),
         "players": _roster(fam["id"]),
     }
 
@@ -846,6 +871,161 @@ def family_set_password(body: ParentPassword,
     return {"token": families.issue_parent_token(fam)}
 
 
+# ─── Family connections, photo, contact email ────────────────────────────────
+
+def _connections_payload(fam):
+    return {
+        "family": {**families.public(fam, with_code=False),
+                   "parent_email": fam.get("parent_email", "")},
+        "families": connections.overview(fam["id"]),
+        "asks": connections.asks_for(fam["id"]),
+        "info": connections.INFO,
+        "faq_url": mailer.faq_url(),
+        "email_ready": mailer.configured(),
+    }
+
+
+@app.get("/api/v1/connections")
+def connections_overview(authorization: str = Header(default=""), family: str = ""):
+    """The Connect tab: every other family BY NAME ONLY with where things
+    stand (invited / invitation received / connected), this family's kids'
+    "ask your adult" requests, and what parents are told about connecting."""
+    return _connections_payload(_scoped_family(authorization, family))
+
+
+class FamilyIds(BaseModel):
+    family_ids: list[str] = Field(min_length=1, max_length=200)
+
+
+@app.post("/api/v1/connections/invite")
+def connections_invite(body: FamilyIds, authorization: str = Header(default=""),
+                       family: str = ""):
+    """Invite one, several, or all other families. Nothing opens until the
+    other family's parent accepts."""
+    fam = _scoped_family(authorization, family)
+    result = connections.invite(fam["id"], body.family_ids)
+    for other in result["invited"]:
+        to = families.get(other)
+        if to and to.get("parent_email"):
+            mailer.send(to["parent_email"], *mailer.invite_email(fam["name"], to["name"]))
+    for other in result["connected"]:
+        _notify_accepted(fam, other)
+    return _connections_payload(fam)
+
+
+def _notify_accepted(by_fam, other_fid):
+    to = families.get(other_fid)
+    if to and to.get("parent_email"):
+        mailer.send(to["parent_email"], *mailer.accepted_email(by_fam["name"], to["name"]))
+
+
+@app.post("/api/v1/connections/accept")
+def connections_accept(body: FamilyIds, authorization: str = Header(default=""),
+                       family: str = ""):
+    """Accept one, several, or all invitations. From here the two families'
+    kids can message and call each other — both, always together."""
+    fam = _scoped_family(authorization, family)
+    for other in connections.accept(fam["id"], body.family_ids):
+        _notify_accepted(fam, other)
+    return _connections_payload(fam)
+
+
+@app.post("/api/v1/connections/remove")
+def connections_remove(body: FamilyIds, authorization: str = Header(default=""),
+                       family: str = ""):
+    """Decline an invitation, cancel one, or disconnect. Either family can;
+    it takes effect immediately."""
+    fam = _scoped_family(authorization, family)
+    connections.remove(fam["id"], body.family_ids)
+    return _connections_payload(fam)
+
+
+class AskDismiss(BaseModel):
+    id: str = Field(min_length=1, max_length=40)
+
+
+@app.post("/api/v1/connections/asks/dismiss")
+def connections_dismiss_ask(body: AskDismiss, authorization: str = Header(default=""),
+                            family: str = ""):
+    fam = _scoped_family(authorization, family)
+    connections.dismiss_ask(fam["id"], body.id)
+    return _connections_payload(fam)
+
+
+class ParentEmail(BaseModel):
+    email: str = Field(default="", max_length=254)
+
+
+@app.post("/api/v1/family/email")
+def family_set_email(body: ParentEmail, authorization: str = Header(default=""),
+                     family: str = ""):
+    """Optional parent contact email (blank clears it) — where invitations
+    are sent once outgoing email is switched on."""
+    fam = _scoped_family(authorization, family)
+    email = body.email.strip()
+    if email and not mailer.valid_email(email):
+        raise HTTPException(422, "that doesn't look like an email address")
+    families.set_parent_email(fam, email)
+    return _family_payload(fam)
+
+
+class PhotoBody(BaseModel):
+    # A data: URL. The browser has already shrunk the picture, so the person
+    # choosing it never meets a size limit.
+    data_url: str = Field(min_length=30, max_length=connections.PHOTO_MAX_BYTES * 2)
+
+
+@app.put("/api/v1/family/photo")
+def family_set_photo(body: PhotoBody, authorization: str = Header(default=""),
+                     family: str = ""):
+    fam = _scoped_family(authorization, family)
+    try:
+        head, b64 = body.data_url.split(",", 1)
+        if not head.startswith("data:") or not head.endswith(";base64"):
+            raise ValueError
+        mime = head[5:-7].lower()
+        data = base64.b64decode(b64, validate=True)
+    except (ValueError, binascii.Error):
+        raise HTTPException(422, "that photo couldn't be read — try another one")
+    try:
+        connections.set_photo(fam, mime, data)
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    return _family_payload(fam)
+
+
+@app.delete("/api/v1/family/photo")
+def family_clear_photo(authorization: str = Header(default=""), family: str = ""):
+    fam = _scoped_family(authorization, family)
+    connections.clear_photo(fam)
+    return _family_payload(fam)
+
+
+@app.get("/api/v1/families/{fid}/photo")
+def family_photo(fid: str, request: Request, code: str = "",
+                 authorization: str = Header(default=""),
+                 x_player_token: str = Header(default="")):
+    """A family's photo, for the family itself and for families it has an
+    invitation or connection with — never for everyone. Three ways in: the
+    family code (the login screen, own family only), a player token, or a
+    Parent Zone login."""
+    viewer = None
+    if code:
+        viewer = _family_by_code(code, request)["id"]
+    elif x_player_token:
+        viewer = families.family_of(_token_player(x_player_token))
+    else:
+        scope = _require_reports_auth(authorization)
+        viewer = scope if scope is not None else fid  # the developer sees all
+    if not connections.may_see_photo(viewer, fid):
+        raise HTTPException(404, "no photo")
+    photo = connections.get_photo(fid)
+    if photo is None:
+        raise HTTPException(404, "no photo")
+    return Response(content=photo[1], media_type=photo[0],
+                    headers={"Cache-Control": "private, max-age=3600"})
+
+
 @app.post("/api/v1/families", status_code=201)
 def family_create(body: FamilyName, authorization: str = Header(default="")):
     """Developer only: invite a family. Returns its code and a one-time
@@ -906,6 +1086,8 @@ def dev_guide(authorization: str = Header(default="")):
             "ai_key_set": bool(os.getenv("MINIMAX_API_KEY")),
             "database": "Postgres" if storage.DATABASE_URL else "local SQLite",
             "cors_locked": bool(_origins),
+            "email_ready": mailer.configured(),
+            "app_url": mailer.app_url(),
             "families": len(families.all_families()),
             "players": len(engine.list_players()),
         },

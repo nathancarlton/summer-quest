@@ -103,19 +103,28 @@ def mark_read(owner, other):
 
 
 def inbox(player):
-    """Everyone else in the family, threads with mail first (newest on top),
+    """Everyone the player may write to: the rest of their family, plus the
+    players of any family their parents have connected (marked `friend`,
+    with that family's name). Threads with mail come first (newest on top),
     then the rest alphabetically — so a new player always has someone to
     write to."""
-    from . import engine
+    from . import connections, engine
     pid = player["id"]
+    fid = families.family_of(player)
     s = get_summary(pid)
+    people = [(o, None) for o in engine.list_players(fid)]
+    for other_fid in sorted(connections.connected_ids(fid)):
+        fam = families.get(other_fid)
+        if fam:
+            people += [(o, fam["name"]) for o in engine.list_players(other_fid)]
     rows = []
-    for o in engine.list_players(families.family_of(player)):
+    for o, family_name in people:
         if o["id"] == pid:
             continue
         t = s["threads"].get(o["id"]) or {}
         rows.append({
             "id": o["id"], "name": o.get("name", ""),
+            "friend": family_name is not None, "family": family_name,
             "unread": int(t.get("unread", 0)),
             "last_ts": t.get("last_ts"),
             "last_from": t.get("last_from"),
@@ -124,13 +133,15 @@ def inbox(player):
     with_mail = sorted((r for r in rows if r["last_ts"]),
                        key=lambda r: r["last_ts"], reverse=True)
     quiet = sorted((r for r in rows if not r["last_ts"]),
-                   key=lambda r: r["name"].lower())
+                   key=lambda r: (r["friend"], r["name"].lower()))
     rows = with_mail + quiet
     return {
         "players": rows,
         "unread": sum(r["unread"] for r in rows),
         "unlocked": unlocked(player),
         "min_level": config.MAIL_MIN_LEVEL,
+        # Once a day a kid can ask their own parents to connect a friend's family.
+        "ask_wait_seconds": connections.ask_wait_seconds(player),
     }
 
 
@@ -146,26 +157,47 @@ def conversation(player, other):
 
 
 def all_threads(family_id=None, limit_per_thread=50):
-    """Parent view: every conversation in one family (None = all families,
-    the developer view), newest activity first."""
+    """Parent view: every conversation that involves one of this family's
+    players — with each other, and with players of connected families
+    (labelled with their family). A parent reads their OWN kids' threads;
+    two unrelated kids' conversation never appears. None = all families
+    (the developer view). Newest activity first."""
     from . import engine
-    players = engine.list_players(family_id)
-    names = {p["id"]: p.get("name", "") for p in players}
+    everyone = {p["id"]: p for p in engine.list_players()}
+    mine = {pid for pid, p in everyone.items()
+            if family_id is None or families.family_of(p) == family_id}
+
+    def who(pid):
+        p = everyone.get(pid)
+        if not p:
+            return {"id": pid, "name": "(removed player)"}
+        out = {"id": pid, "name": p.get("name", "")}
+        fid = families.family_of(p)
+        if family_id is not None and fid != family_id:
+            fam = families.get(fid)
+            out["family"] = fam["name"] if fam else None
+        return out
+
     out = []
-    ids = sorted(names)
-    for i, a in enumerate(ids):
-        for b in ids[i + 1:]:
-            thread = get_thread(a, b)
-            if not thread:
-                continue
-            pair = sorted(((a, names[a]), (b, names[b])), key=lambda x: x[1].lower())
-            out.append({
-                "players": [{"id": i, "name": nm} for i, nm in pair],
-                "count": len(thread),
-                "last_ts": thread[-1]["ts"],
-                "messages": [{**m, "from_name": names.get(m["from"], "?")}
-                             for m in thread[-limit_per_thread:]],
-            })
+    for key in storage.store.keys("thread:"):
+        try:
+            _, a, b = key.split(":", 2)
+        except ValueError:
+            continue
+        if a not in mine and b not in mine:
+            continue
+        thread = storage.get_json(key, [])
+        if not thread:
+            continue
+        pair = sorted((who(a), who(b)), key=lambda x: x["name"].lower())
+        names = {x["id"]: x["name"] for x in pair}
+        out.append({
+            "players": pair,
+            "count": len(thread),
+            "last_ts": thread[-1]["ts"],
+            "messages": [{**m, "from_name": names.get(m["from"], "?")}
+                         for m in thread[-limit_per_thread:]],
+        })
     out.sort(key=lambda t: t["last_ts"], reverse=True)
     return out
 

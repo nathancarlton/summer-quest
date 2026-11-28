@@ -228,14 +228,15 @@ export default function VoiceChat({ player, onBack }) {
             {notice && <p className="phone-notice">{notice}</p>}
             {online.length === 0 ? (
               <p className="phone-empty">
-                Nobody else is by the phone right now. Ask a family member to
-                open their Family Phone screen!
+                Nobody else is by the phone right now. Ask a family member or
+                a friend to open their Family Phone screen!
               </p>
             ) : (
               <div className="stack">
                 {online.map((o) => (
                   <button key={o.id} className="btn big" onClick={() => placeCall(o)}>
                     📱 Call {o.name}
+                    {o.family && <span className="friend-tag">🤝 {o.family}</span>}
                   </button>
                 ))}
               </div>

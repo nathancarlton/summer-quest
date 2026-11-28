@@ -16,3 +16,9 @@ services:
         sync: false # your Vercel URL once you have it
       - key: GOOGLE_CLIENT_ID
         sync: false # optional: enables "Sign in with Google" (also set VITE_GOOGLE_CLIENT_ID on Vercel)
+      - key: RESEND_API_KEY
+        sync: false # optional: with EMAIL_FROM, switches on invitation emails (resend.com)
+      - key: EMAIL_FROM
+        sync: false # e.g. Summer Quest <hello@yourdomain.com> — on the domain verified in Resend
+      - key: PUBLIC_APP_URL
+        sync: false # the web app's address, for links in emails

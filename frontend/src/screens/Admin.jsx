@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { admin, getFamilyCode } from '../api.js'
+import FamilyPhoto, { PhotoUploader } from '../FamilyPhoto.jsx'
+import Connections from './Connections.jsx'
 
 // ─── Activity view ───────────────────────────────────────────────────────
 // Timestamps are stored UTC and rendered in the parent's local time.
@@ -131,7 +133,9 @@ function MailView({ adminKey, fam }) {
       {threads.map((t) => (
         <div key={t.players[0].id + t.players[1].id} className="card">
           <div className="rep-head">
-            <span className="rep-type">✉️ {t.players[0].name} ↔ {t.players[1].name}</span>
+            <span className="rep-type">
+              ✉️ {t.players.map((p) => (p.family ? `${p.name} (${p.family})` : p.name)).join(' ↔ ')}
+            </span>
             <span className="rep-when">{t.count} message{t.count === 1 ? '' : 's'}</span>
           </div>
           <ul className="act-list">
@@ -361,6 +365,7 @@ function Guide({ adminKey }) {
     [st.database === 'Postgres', 'Database: Postgres', `Database: ${st.database} — progress is not durable`],
     [st.cors_locked, 'CORS limited to your site', 'CORS allows any website (set CORS_ORIGINS)'],
     [st.google_signin, 'Google sign-in is on', 'Google sign-in is off (optional)'],
+    [st.email_ready, 'Email is on', 'Email is off — the app sends none (see “Email” below)'],
   ]
   const lines = (a) => (Array.isArray(a) ? a : [a])
   const needle = find.trim().toLowerCase()
@@ -533,6 +538,8 @@ function FamilyPanel({ adminKey, info, onChanged, onNewKey, onPick }) {
   const [name, setName] = useState('')
   const [invite, setInvite] = useState(null) // {familyName, code, password}
   const [password, setPassword] = useState('')
+  const [email, setEmail] = useState(fam?.parent_email || '')
+  const [emailNote, setEmailNote] = useState('')
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
 
@@ -656,6 +663,60 @@ function FamilyPanel({ adminKey, info, onChanged, onNewKey, onPick }) {
           }}
         />
       </div>
+
+      <div className="card">
+        <div className="label">📸 Family photo</div>
+        <div className="photo-card">
+          <FamilyPhoto fid={fam.id} ts={fam.photo_ts} auth={{ key: adminKey }} size="lg" name={fam.name} />
+          <p className="muted">
+            {fam.photo_ts
+              ? 'Looking good! Your family sees this when they sign in, and so do families you invite or connect with — nobody else.'
+              : 'Add a photo of your family! Your kids see it when they sign in, and families you invite or connect with see it next to your name, so they know it\'s really you. Nobody else can see it.'}
+          </p>
+        </div>
+        <PhotoUploader
+          hasPhoto={Boolean(fam.photo_ts)}
+          onUpload={async (dataUrl) => {
+            await admin.setPhoto(adminKey, fam.id, dataUrl)
+            onChanged()
+          }}
+          onRemove={() => run(async () => {
+            await admin.clearPhoto(adminKey, fam.id)
+            onChanged()
+          })}
+        />
+      </div>
+
+      <form
+        className="card"
+        onSubmit={(e) => {
+          e.preventDefault()
+          run(async () => {
+            await admin.setParentEmail(adminKey, fam.id, email.trim())
+            setEmailNote(email.trim() ? '✅ Email saved.' : '✅ Email removed.')
+            onChanged()
+          })
+        }}
+      >
+        <div className="label">📧 Parent email (optional)</div>
+        <p className="muted">
+          Where to tell you when another family invites yours to connect.
+          Only used for that; other families never see it.
+        </p>
+        <div className="row">
+          <input
+            className="grow"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@example.com"
+            maxLength={254}
+            autoComplete="email"
+          />
+          <button className="btn" disabled={email.trim() === (fam.parent_email || '')}>Save</button>
+        </div>
+        {emailNote && <p className="bonus-done">{emailNote}</p>}
+      </form>
 
       <div className="card">
         <div className="label">🧒 Players in {fam.name}</div>
@@ -952,6 +1013,14 @@ export default function Admin({ onBack }) {
         >
           👪 {info.developer && !info.family ? 'Families' : 'Family'}
         </button>
+        {info.family && (
+          <button
+            className={`btn grow ${tab === 'connect' ? 'primary' : ''}`}
+            onClick={() => setTab('connect')}
+          >
+            🤝 Connect
+          </button>
+        )}
         {info.developer && (
           <button
             className={`btn grow ${tab === 'guide' ? 'primary' : ''}`}
@@ -963,6 +1032,12 @@ export default function Admin({ onBack }) {
       </div>
       {error && <p className="error">{error}</p>}
       {tab === 'guide' && info.developer && <Guide adminKey={key} />}
+      {tab === 'connect' && info.family && (
+        <Connections adminKey={key} fam={info.family.id} onGoFamily={() => setTab('family')} />
+      )}
+      {tab === 'connect' && !info.family && (
+        <div className="card"><p className="muted">Choose a family in “Viewing” to manage its connections.</p></div>
+      )}
       {tab === 'activity' && <Activity adminKey={key} fam={scope} />}
       {tab === 'mail' && <MailView adminKey={key} fam={scope} />}
       {tab === 'family' && (

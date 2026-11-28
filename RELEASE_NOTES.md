@@ -22,6 +22,23 @@ What's new for players and parents, newest first. Summer Quest is a daily
 - **Joining is by invitation.** New families are added by the person who runs
   the game.
 
+### Connect with other families
+
+- **Friends in other families.** Two families can now connect so their kids
+  can message and call each other. It takes two parents: one invites, the
+  other accepts. Nothing else is shared — not scores, not activity.
+- **Invite or accept several families at once**, or all of them, from the new
+  Connect tab in the Parent Zone. Either parent can disconnect at any time.
+- **Ask your adult.** Kids will find a button in Messages to ask their
+  grown-up to connect with a friend's family. It can be used once a day, and
+  only your own grown-up sees it.
+- **Family photo.** Parents can add a photo of the family from the camera
+  roll or by taking one. Your family sees it when signing in, and so do
+  families you invite or connect with.
+- **Parents' FAQ.** A public page that explains the game, how connecting
+  works, and what keeps kids safe. Look for "Parents' FAQ" at the bottom of
+  the sign-in screen.
+
 ### Typing Practice
 
 - **Learn to type with both hands.** Nine short lessons, starting with the

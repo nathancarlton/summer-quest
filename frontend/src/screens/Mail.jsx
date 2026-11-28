@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api.js'
 import { sfx } from '../audio.js'
+import AskAdult from '../AskAdult.jsx'
 
 // Messages: short private notes between players, waiting in a mailbox until
 // they're read — the asynchronous sibling of the Family Phone. Anyone can
@@ -111,13 +112,16 @@ export default function Mail({ player, onBack }) {
         {!view ? (
           <p className="muted">Opening your messages…</p>
         ) : view.players.length === 0 ? (
-          <p className="muted">Nobody else is in the family yet.</p>
+          <p className="muted">Nobody else is here yet.</p>
         ) : (
           <div className="stack">
             {view.players.map((p) => (
               <button key={p.id} className="btn player-row mail-row" onClick={() => open(p)}>
                 <span className="mail-main">
-                  <span className="player-name">{p.name}</span>
+                  <span className="player-name">
+                    {p.name}
+                    {p.friend && <span className="friend-tag">🤝 {p.family}</span>}
+                  </span>
                   {p.snippet && (
                     <span className="mail-snippet">
                       {p.last_from === player.id ? 'You: ' : ''}
@@ -139,6 +143,7 @@ export default function Mail({ player, onBack }) {
           </div>
         )}
         <Checking on={checking} />
+        {view && <AskAdult player={player} waitSeconds={view.ask_wait_seconds || 0} />}
         <button className="btn primary" onClick={onBack}>
           Back
         </button>

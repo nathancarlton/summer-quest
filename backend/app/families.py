@@ -212,6 +212,17 @@ def rotate_code(fam):
 
 # ─── Parent login ────────────────────────────────────────────────────────────
 
+def set_parent_email(fam, email):
+    """Optional contact address for a parent — where invitations from other
+    families are emailed once outgoing email is configured. Blank clears it."""
+    email = str(email or "").strip()[:254]
+    if email:
+        fam["parent_email"] = email
+    else:
+        fam.pop("parent_email", None)
+    _save(fam)
+
+
 def set_parent_password(fam, password):
     """Set/change the parent password, signing out every parent device."""
     fam["parent_hash"] = security.hash_secret(password)
@@ -251,7 +262,9 @@ def family_for_parent_token(token):
 
 
 def public(fam, with_code=True):
-    out = {"id": fam["id"], "name": fam["name"]}
+    out = {"id": fam["id"], "name": fam["name"],
+           # photo_ts doubles as a cache-buster for the photo URL.
+           "photo_ts": fam.get("photo_ts")}
     if with_code:
         out["code"] = fam["code"]
     return out

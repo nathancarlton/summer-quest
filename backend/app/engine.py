@@ -20,7 +20,7 @@ from datetime import date, datetime, timedelta, timezone
 
 from quest import ai, bank, config, expeditions, profile as profile_mod
 
-from . import books, families, mail, security, storage, typing_tutor
+from . import books, connections, families, mail, security, storage, typing_tutor
 
 POOL_TARGET = 2    # ready-made themed quest sessions to keep queued per player
 EXPOOL_TARGET = 2  # ready-made expeditions queued per player (brewed AFTER quests)
@@ -71,6 +71,12 @@ def list_players(family_id=None):
 
 def same_family(a, b):
     return families.family_of(a) == families.family_of(b)
+
+
+def can_talk(a, b):
+    """May these two players message / call each other? Same family, or two
+    families whose parents have connected them (connections.py)."""
+    return connections.can_talk(families.family_of(a), families.family_of(b))
 
 
 def name_taken(name, family_id, except_pid=None):
@@ -205,6 +211,9 @@ def public_player(p):
     # after signing out (and follows a rotated code). Cached in-process.
     fam = families.get(families.family_of(p))
     p["family"] = families.public(fam) if fam else None
+    # "Ask your adult" (to connect with a friend's family) is once a day.
+    p["ask_wait_seconds"] = connections.ask_wait_seconds(p)
+    p.pop("asked_connect_at", None)
     p.pop("family_id", None)
     quest = active_quest(p)
     p["active_info"] = (
@@ -1716,7 +1725,7 @@ def ingest_cli_progress(profile, session_summary):
     if existing:
         for k in ("secret_hash", "secret_hint", "auth_gen", "active_quest",
                   "google_sub", "google_email", "family_id",
-                  "time_bonus_left", "typing",
+                  "time_bonus_left", "typing", "asked_connect_at",
                   "sparks", "stickers", "expedition_wanted", "last_seen"):
             if k in existing and k not in profile:
                 profile[k] = existing[k]

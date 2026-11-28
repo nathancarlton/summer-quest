@@ -41,6 +41,29 @@ async function req(path, opts = {}) {
   return res.json()
 }
 
+// A family photo as an object URL (or null when there isn't one / we may not
+// see it). Photos need auth, so a plain <img src> can't load them: `auth` is
+// {key} for the Parent Zone, {code} on the login screen, or nothing to use
+// the signed-in player's token. `ts` busts the cache when the photo changes.
+export async function familyPhotoUrl(fid, ts, auth = {}) {
+  const q = new URLSearchParams()
+  if (auth.code) q.set('code', auth.code)
+  if (ts) q.set('v', ts)
+  try {
+    const res = await fetch(`${BASE}/api/v1/families/${fid}/photo?${q}`, {
+      headers: auth.key
+        ? { Authorization: `Bearer ${auth.key}` }
+        : !auth.code && TOKEN
+          ? { 'X-Player-Token': TOKEN }
+          : {},
+    })
+    if (!res.ok) return null
+    return URL.createObjectURL(await res.blob())
+  } catch {
+    return null
+  }
+}
+
 // The kid's local calendar date — streaks follow their clock, not the server's.
 const localDate = () => new Date().toLocaleDateString('en-CA')
 
@@ -125,6 +148,13 @@ export const api = {
     req(`/api/v1/players/${id}/book/${book}/chapter/${ch}/finish`, { method: 'POST' }),
   startReadingQuiz: (id, book, ch) =>
     req(`/api/v1/players/${id}/book/${book}/chapter/${ch}/quiz`, { method: 'POST' }),
+  // "Ask your adult": a kid asks their own parents (once a day) to connect
+  // with a friend's family.
+  askConnect: (id, note) =>
+    req(`/api/v1/players/${id}/ask-connect`, {
+      method: 'POST',
+      body: JSON.stringify({ note }),
+    }),
   // Typing Practice — passing a drill earns extra seconds on the clock
   typing: (id) => req(`/api/v1/players/${id}/typing`),
   typingStart: (id, n) => req(`/api/v1/players/${id}/typing/${n}/start`, { method: 'POST' }),
@@ -169,6 +199,16 @@ export const admin = {
   rotateCode: (key, fam) => adminReq('/api/v1/family/code', key, fam, post()),
   setParentPassword: (key, fam, password) =>
     adminReq('/api/v1/family/password', key, fam, post({ password })),
+  setParentEmail: (key, fam, email) => adminReq('/api/v1/family/email', key, fam, post({ email })),
+  setPhoto: (key, fam, dataUrl) =>
+    adminReq('/api/v1/family/photo', key, fam, { method: 'PUT', body: JSON.stringify({ data_url: dataUrl }) }),
+  clearPhoto: (key, fam) => adminReq('/api/v1/family/photo', key, fam, { method: 'DELETE' }),
+  // Connections between families (messages + phone for their kids)
+  connections: (key, fam) => adminReq('/api/v1/connections', key, fam),
+  invite: (key, fam, ids) => adminReq('/api/v1/connections/invite', key, fam, post({ family_ids: ids })),
+  accept: (key, fam, ids) => adminReq('/api/v1/connections/accept', key, fam, post({ family_ids: ids })),
+  disconnect: (key, fam, ids) => adminReq('/api/v1/connections/remove', key, fam, post({ family_ids: ids })),
+  dismissAsk: (key, fam, id) => adminReq('/api/v1/connections/asks/dismiss', key, fam, post({ id })),
   // Developer only
   createFamily: (key, name) => adminReq('/api/v1/families', key, '', post({ name })),
   resetParentPassword: (key, fid) =>
