@@ -412,6 +412,18 @@ function Guide({ adminKey }) {
       {needle && !data.sections.some((s) => s.items.some(hit)) && (
         <div className="card"><p className="muted">Nothing in the guide matches “{find}”.</p></div>
       )}
+      {/* The public release notes (RELEASE_NOTES.md in the repo), rendered and
+          escaped by the server. Last on the page; hidden while searching. */}
+      {!needle && data.release_notes_html && (
+        <div className="card">
+          <h3 className="guide-title">📣 Release notes (public)</h3>
+          <p className="muted">
+            This is <code>RELEASE_NOTES.md</code> from the repo, exactly as
+            families can read it.
+          </p>
+          <div className="notes" dangerouslySetInnerHTML={{ __html: data.release_notes_html }} />
+        </div>
+      )}
     </div>
   )
 }

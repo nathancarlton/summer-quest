@@ -112,6 +112,12 @@ Not commitments; a place so good ideas stop living in chat scrollback.
   `backend/app/guide.py`: how-tos, FAQ, testing notes. When behaviour the
   dev or a parent would notice changes, update it in the same commit — and
   add what was and wasn't tested to its Testing notes section.
+- **`RELEASE_NOTES.md` is the PUBLIC "what's new"** (plain language for
+  kids and parents, newest first, no developer detail). Add an entry in the
+  same commit as anything a player or parent would notice. The Guide tab
+  shows it last, rendered by `guide.render_markdown` — which only handles
+  headings, bullets, paragraphs, bold/italic/code and links, so keep to
+  those.
 - **The question clock is per player, per question** — never read
   `config.QUESTION_SECONDS` directly for a limit; use
   `engine.question_seconds_for(p)` (session starts send it via `_clock(p)`,

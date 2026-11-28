@@ -1,0 +1,122 @@
+# Summer Quest — Release Notes
+
+What's new for players and parents, newest first. Summer Quest is a daily
+15-minute learning game for incoming 6th graders.
+
+## November 28, 2026
+
+### Families
+
+- **Each family now has its own space.** Players only see, message, call and
+  compete with people in their own family. Other families playing the game
+  can't see your kids' names, scores or activity.
+- **Family code.** The first time a device is used, it asks for your family
+  code (it looks like `OTTER-MAPLE-482`). Type it once and that device
+  remembers your family. A grown-up can find the code in the Parent Zone.
+- **Your own Parent Zone.** Parents sign in with the family code and a parent
+  password, and see only their own family: what the kids have been doing,
+  their messages, and reported questions.
+- **New Family tab for parents.** See or replace your family code, reset a
+  kid's forgotten password, change the parent password, and rename your
+  family.
+- **Joining is by invitation.** New families are added by the person who runs
+  the game.
+
+### Typing Practice
+
+- **Learn to type with both hands.** Nine short lessons, starting with the
+  home row. An on-screen keyboard shows which hand and which finger to use
+  for every key.
+- **Earn extra time.** Finish any lesson with good accuracy (speed doesn't
+  matter) and get **30 extra seconds on each of your next 10 questions**.
+  Practice again whenever you want to top it back up.
+
+### Reading Room
+
+- **The quiz appears when you reach the end of the chapter**, so there's no
+  skipping straight to it.
+- **No quiz on the opening pages.** Dedications, poems and author's notes are
+  still there to read, but the quizzes start with the story.
+
+### Quests
+
+- **Pause button.** Step away from a quest, expedition or chapter quiz and
+  come back to the same question. Every answer so far is saved.
+- **Clearer questions.** Questions no longer mention places or names that the
+  question itself never introduced.
+- **Question clean-up.** Questions that players reported were reviewed: the
+  good ones are back, the confusing ones were retired, and three were
+  rewritten.
+
+### Messages and sound
+
+- **Family Mail is now called Messages**, and the screen no longer flickers
+  while it checks for new ones.
+- **Sound switch.** A 🔊 button lets you choose sound on, effects only, or
+  muted. The game is ready for sound effects and music, which will be added
+  over time.
+- **New "Book" font** for anyone who likes a classic storybook look.
+
+## November 27, 2026
+
+- **Sign in with Google.** Connect a Google account to your player and get
+  back in with one tap — no password to remember. Secret passwords still
+  work.
+- **Messages.** Leave a short note for someone in your family; it waits in
+  their mailbox until they read it. Anyone can read their messages; sending
+  unlocks at Level 3. Parents can read every conversation.
+- **Privacy page.** A plain-language page explaining what the game stores and
+  why.
+
+## August 9, 2026
+
+- **Change your name.** Players can rename themselves from My Stats.
+- **Activity view for parents.** See when each kid signed in, what they did,
+  and for how long.
+- **Paperback theme.** A warm, book-page look, especially nice in the
+  Reading Room.
+- **Fairer grading.** "Write three things…" answers are now judged on what
+  was asked, not compared word-for-word with a sample answer. Challenges to
+  multiple-choice questions are checked more carefully.
+
+## August 7, 2026
+
+- **Reading Room.** Eight classic books to read chapter by chapter —
+  *Treasure Island*, *The Call of the Wild*, *The Wonderful Wizard of Oz*,
+  *Alice's Adventures in Wonderland*, *Tarzan of the Apes*, *The Adventures
+  of Sherlock Holmes*, and two Jules Verne voyages. Each chapter has a short
+  quiz that earns XP.
+
+## July 22–23, 2026
+
+- **Family Phone.** Voice calls between family members, unlocked at Level 5.
+  Calls go directly between the two devices and are never recorded.
+- **Standings after every quest.** See where you rank and how close you are
+  to the player ahead.
+- **Better variety.** The game keeps track of which skills you've practiced
+  least and brings those up more often.
+- **More time per question:** two minutes.
+
+## July 19–20, 2026
+
+- **Secret passwords.** Every player has their own password and hint.
+- **Parent Zone.** A grown-ups' area for reported questions and password
+  resets.
+- **Challenge a ruling.** Think the game marked you wrong unfairly? Challenge
+  it and a second judge takes another look. Win, and you get your points.
+- **Report a question.** Flag a question that seems broken; it's pulled for
+  everyone until it has been reviewed.
+- **Expeditions.** Trivia adventures on six topics that earn Sparks and
+  stickers.
+- **Boss battles.** The last question of each daily quest is worth double.
+- **Family leaderboard, badges and streaks.**
+- **Questions that fit you.** Difficulty adjusts to how you're doing, and your
+  favorite things show up in questions now and then.
+- **A timer on each question, and no losing your place.** Close the tab and
+  the quest is waiting where you left it.
+- **Every question is double-checked** before a player sees it.
+
+## July 12, 2026
+
+- **Summer Quest comes to the web.** Play in any browser, on any device.
+- **Color themes:** Ocean, Forest and Midnight.

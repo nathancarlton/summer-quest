@@ -414,7 +414,8 @@ the family name. For the developer: the list of families, "invite a family",
 one-time parent passwords, and moving a player between families.
 
 **📘 Guide** (developer only) — rollout steps, how-tos, FAQ, testing notes,
-and a live health check of the server's settings. The text lives in
+a live health check of the server's settings, and the public
+[release notes](RELEASE_NOTES.md) rendered at the end. The text lives in
 `backend/app/guide.py` and is served only behind the developer key.
 
 **🕒 Activity** — who signed in when, what they did while they were on, and

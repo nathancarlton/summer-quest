@@ -437,3 +437,82 @@ GUIDE = [
         ],
     },
 ]
+
+
+# ─── Public release notes ────────────────────────────────────────────────────
+# RELEASE_NOTES.md at the repo root is the public "what's new". The Guide tab
+# shows it, rendered, after everything else. The renderer below covers only
+# the Markdown that file uses (headings, bullets, paragraphs, **bold**,
+# *italic*, `code`, [links](https://…)) and escapes everything first, so the
+# output is safe to drop into the page.
+
+import html
+import re
+
+from quest import config
+
+RELEASE_NOTES_PATH = config.ROOT / "RELEASE_NOTES.md"
+
+
+def _inline(text):
+    text = html.escape(text, quote=True)
+    text = re.sub(r"`([^`]+)`", r"<code>\1</code>", text)
+    text = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", text)
+    text = re.sub(r"(?<![*\w])\*([^*\s][^*]*)\*(?!\w)", r"<em>\1</em>", text)
+    text = re.sub(r"\[([^\]]+)\]\((https?://[^)\s]+)\)",
+                  r'<a href="\2" target="_blank" rel="noopener">\1</a>', text)
+    return text
+
+
+def render_markdown(md):
+    out, para, item = [], [], None
+    in_list = False
+
+    def flush():
+        nonlocal para, item, in_list
+        if item is not None:
+            out.append(f"<li>{_inline(' '.join(item))}</li>")
+            item = None
+        if para:
+            out.append(f"<p>{_inline(' '.join(para))}</p>")
+            para = []
+
+    def close_list():
+        nonlocal in_list
+        if in_list:
+            out.append("</ul>")
+            in_list = False
+
+    for raw in md.splitlines():
+        line = raw.rstrip()
+        stripped = line.strip()
+        heading = re.match(r"^(#{1,4})\s+(.*)$", line)
+        if not stripped:
+            flush()
+            close_list()
+        elif heading:
+            flush()
+            close_list()
+            level = min(len(heading.group(1)) + 1, 5)  # page already has an h1
+            out.append(f"<h{level}>{_inline(heading.group(2))}</h{level}>")
+        elif re.match(r"^[-*]\s+", stripped):
+            flush()
+            if not in_list:
+                out.append("<ul>")
+                in_list = True
+            item = [re.sub(r"^[-*]\s+", "", stripped)]
+        elif item is not None:
+            item.append(stripped)  # wrapped continuation of a bullet
+        else:
+            close_list()
+            para.append(stripped)
+    flush()
+    close_list()
+    return "\n".join(out)
+
+
+def release_notes_html():
+    try:
+        return render_markdown(RELEASE_NOTES_PATH.read_text(encoding="utf-8"))
+    except OSError:
+        return ""

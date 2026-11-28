@@ -910,6 +910,8 @@ def dev_guide(authorization: str = Header(default="")):
             "players": len(engine.list_players()),
         },
         "sections": guide.GUIDE,
+        # RELEASE_NOTES.md (public), rendered and escaped server-side.
+        "release_notes_html": guide.release_notes_html(),
     }
 
 
