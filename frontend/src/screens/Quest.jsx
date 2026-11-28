@@ -146,6 +146,8 @@ export default function Quest({ quest, onFinish, onExit }) {
 
   const header = isExpedition
     ? `${quest.topic.emoji} ${quest.topic.name}`
+    : quest.kind === 'music'
+      ? `🎵 Music · Lesson ${quest.music.set}`
     : quest.kind === 'reading'
       ? `${quest.book.emoji} ${quest.book.title} · Ch ${quest.book.chapter + 1}`
       : CATEGORY_LABELS[q.category] || q.category

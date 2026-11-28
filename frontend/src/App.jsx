@@ -248,6 +248,16 @@ export default function App() {
     }
   }
 
+  const startMusic = async () => {
+    setScreen('loading')
+    try {
+      await enterSession(await api.startMusic(player.id))
+    } catch (e) {
+      setError(e.message)
+      setScreen('error')
+    }
+  }
+
   const startExpedition = async (topic) => {
     setScreen('loading')
     try {
@@ -374,7 +384,7 @@ export default function App() {
   if (screen === 'quest')
     return <Quest quest={quest} onFinish={finishQuest} onExit={goHome} />
   if (screen === 'summary')
-    return <Summary summary={summary} onHome={goHome} />
+    return <Summary summary={summary} onHome={goHome} onMusic={startMusic} />
   if (screen === 'stats')
     return (
       <Stats
@@ -432,6 +442,7 @@ export default function App() {
       player={player}
       active={active}
       onStart={startQuest}
+      onMusic={startMusic}
       onExpedition={() => setScreen('topics')}
       onLibrary={() => setScreen('library')}
       onStats={() => setScreen('stats')}

@@ -49,6 +49,15 @@ What's new for players and parents, newest first. Summer Quest is a daily
   works, and what keeps kids safe. Look for "Parents' FAQ" at the bottom of
   the sign-in screen.
 
+### Learn music
+
+- **A new subject: music.** Tap "Begin Learning Music" on the home screen.
+  Lessons are five questions long, and the fifth is always a boss.
+- **Keep going or stop.** After each lesson, choose to carry on or head back
+  to camp. Get four of five right to move on to the next lesson.
+- **First up: musical terms** every musician knows — pitch, melody, harmony,
+  octave, key and more. Three lessons so far, with more to come.
+
 ### Easier sign-in
 
 - **Parents: one tap with Google.** Connect your Google account on the Family

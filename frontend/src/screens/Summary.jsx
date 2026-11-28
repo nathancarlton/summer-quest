@@ -163,7 +163,7 @@ function MergeOffer({ playerId, offer }) {
 }
 
 // ui.session_summary: score, XP, streak bonus, newly unlocked badges.
-export default function Summary({ summary, onHome }) {
+export default function Summary({ summary, onHome, onMusic }) {
   // Fanfare first, then the extras staggered so they don't pile up.
   useEffect(() => {
     const exp = summary.kind === 'expedition'
@@ -200,6 +200,60 @@ export default function Summary({ summary, onHome }) {
             </tbody>
           </table>
           <button className="btn primary big" onClick={onHome}>
+            Back to camp 🏕️
+          </button>
+        </div>
+      </div>
+    )
+  }
+  if (summary.kind === 'music') {
+    // After every five questions the learner chooses: keep going, or home.
+    const m = summary.music
+    const next = m.review
+      ? 'Review another lesson →'
+      : summary.passed
+        ? m.finished_all
+          ? 'Review a lesson →'
+          : `On to lesson ${m.sets_done + 1} →`
+        : 'Try this lesson again →'
+    return (
+      <div className="shell center">
+        <div className="card">
+          <h2>
+            🎵 {summary.passed ? `Lesson ${m.set} complete!` : `Lesson ${m.set} — almost!`}
+          </h2>
+          <p className="muted">{m.unit}</p>
+          <table className="summary-table">
+            <tbody>
+              <tr>
+                <td>Score</td>
+                <td>
+                  {summary.score}/{summary.total}
+                </td>
+              </tr>
+              <tr>
+                <td>XP earned</td>
+                <td>+{summary.xp_gained}</td>
+              </tr>
+            </tbody>
+          </table>
+          {m.review ? (
+            <p className="muted">Review rounds keep you sharp. (XP is earned the first time you get a question right.)</p>
+          ) : summary.passed ? (
+            <p className="diff-up">
+              {m.finished_all
+                ? `🎉 You've finished every music lesson so far — ${m.sets} of ${m.sets}! More are coming.`
+                : `✅ ${m.sets_done} of ${m.sets} lessons done.`}
+            </p>
+          ) : (
+            <p className="diff-down">
+              You need {m.pass_mark} out of {summary.total} to move on. Have another go — you'll know them this time!
+            </p>
+          )}
+          <button className="btn primary big" onClick={onMusic}>
+            {next}
+          </button>
+          <button className="btn big" onClick={onHome}>
             Back to camp 🏕️
           </button>
         </div>

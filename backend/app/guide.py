@@ -419,6 +419,55 @@ GUIDE = [
         ],
     },
     {
+        "title": "🎵 Learning Music — the fixed curriculum",
+        "items": [
+            {"q": "What is it?",
+             "a": "A second subject beside the daily quest, opened with the "
+                  "“Begin Learning Music” button on the home screen. Unlike "
+                  "quests, nothing is generated: every question is written by "
+                  "hand and every kid meets them in the same order."},
+            {"q": "How does a lesson work?",
+             "a": ["Five multiple-choice questions. The fifth is always the "
+                   "boss — a harder question that uses the lesson's terms "
+                   "together — with the same boss build-up as a quest.",
+                   "After the five, the kid chooses: keep going, or back to "
+                   "camp.",
+                   "4 of 5 right moves them on to the next lesson. Fewer and "
+                   "the same lesson comes round again.",
+                   "The answer choices are shuffled every time, so position "
+                   "can't be memorized."]},
+            {"q": "What's in it so far?",
+             "a": "One unit, “Musical terms & definitions”: 15 questions in "
+                  "three lessons. Lesson 1 — pitch, melody, harmony, octave. "
+                  "Lesson 2 — key, transpose, duration, dynamics. Lesson 3 — "
+                  "structure, contrast, tension, mood. Bosses are questions "
+                  "5, 10 and 15. The terms are ones any musician knows; the "
+                  "MIDI and studio terms from the class notes are for later "
+                  "units."},
+            {"q": "What does it pay?",
+             "a": "XP, like a quest: 10 per right answer, 20 for the boss — "
+                  "but each question pays only the FIRST time it's answered "
+                  "right, so repeating a lesson can't be farmed. A whole "
+                  "lesson is worth 60 XP. It does not touch quest stats, "
+                  "accuracy on the leaderboard, streaks or difficulty."},
+            {"q": "What happens when a kid finishes all three lessons?",
+             "a": "The button shows “all done! Review”. Tapping it serves a "
+                  "random lesson as review, which pays nothing new. New "
+                  "lessons appear automatically when they're added."},
+            {"q": "How do I change or add questions?",
+             "a": "They live in quest/music.py, in order, each with its "
+                  "correct answer listed FIRST (the game shuffles them). Ask "
+                  "in a dev session. Add whole lessons of five to the end; "
+                  "don't reorder existing ones, because progress is stored as "
+                  "“lessons completed”."},
+            {"q": "Can kids challenge or report a music question?",
+             "a": "Yes, the same buttons work. A report lands in the Parent "
+                  "Zone as usual. Music questions aren't pulled from "
+                  "rotation by a report (the curriculum is fixed) — the "
+                  "report is your cue to fix the wording."},
+        ],
+    },
+    {
         "title": "⌨️ Typing Practice and the question clock",
         "items": [
             {"q": "What is it?",
@@ -737,6 +786,20 @@ GUIDE = [
                    "NOT checked: a phone that sleeps with the Parent Zone "
                    "open — it should sign out when the screen comes back, "
                    "but that's worth trying once"]},
+            {"q": "Learning Music (2026-11-28) — what was checked",
+             "a": ["API test, passed: lessons come in fixed order; no answers "
+                   "are sent to the browser; the 5th question is the boss and "
+                   "pays double; 4 of 5 advances, fewer repeats the lesson; "
+                   "each question pays XP once ever; shuffled options keep "
+                   "the right key; a half-finished lesson resumes and blocks "
+                   "other sessions; finishing all three switches to unpaid "
+                   "review; quest stats, accuracy and streak are untouched",
+                   "Browser pass, passed: the button is exactly as wide as "
+                   "“Start today's quest”; a lesson played through including "
+                   "the boss intro; the keep-going / back-to-camp choice; "
+                   "pausing and resuming",
+                   "NOT checked: the questions themselves with a real kid or "
+                   "a music teacher — read them over"]},
             {"q": "How to test changes locally",
              "a": ["Engine/API tests with AI and network mocked — never call "
                    "MiniMax from dev",

@@ -117,6 +117,8 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ local_date: localDate() }),
     }),
+  // Learning Music: the next five questions of the fixed curriculum.
+  startMusic: (id) => req(`/api/v1/players/${id}/music`, { method: 'POST' }),
   startExpedition: (id, topic) =>
     req(`/api/v1/players/${id}/expedition`, {
       method: 'POST',

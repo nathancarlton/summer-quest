@@ -32,8 +32,9 @@ export function Hud({ player }) {
   )
 }
 
-export default function Home({ player, active, onStart, onExpedition, onLibrary, onStats, onBoard, onPhone, onMail, onTyping, onAdmin, onSwitch }) {
+export default function Home({ player, active, onStart, onMusic, onExpedition, onLibrary, onStats, onBoard, onPhone, onMail, onTyping, onAdmin, onSwitch }) {
   const bonus = player.time_bonus_left || 0
+  const mp = player.music_progress
   const unread = player.mail_unread || 0
   const hasActive = active?.active
   return (
@@ -60,13 +61,27 @@ export default function Home({ player, active, onStart, onExpedition, onLibrary,
             // An unfinished session must be finished — no fresh starts.
             <button className="btn primary big" onClick={onStart}>
               ▶️ Finish your{' '}
-              {active.kind === 'expedition' ? 'expedition' : active.kind === 'reading' ? 'chapter quiz' : 'quest'}!{' '}
+              {active.kind === 'expedition'
+                ? 'expedition'
+                : active.kind === 'reading'
+                  ? 'chapter quiz'
+                  : active.kind === 'music'
+                    ? 'music lesson'
+                    : 'quest'}!{' '}
               (Question {Math.min(active.answered + 1, active.total)}/{active.total})
             </button>
           ) : (
             <>
               <button className="btn primary big" onClick={onStart}>
                 ⚔️ Start today's quest
+              </button>
+              <button className="btn big" onClick={onMusic}>
+                🎵 Begin Learning Music{' '}
+                {mp && mp.sets_done > 0 && (
+                  <span className="muted">
+                    {mp.finished_all ? '— all done! Review ✅' : `— lesson ${mp.sets_done + 1} of ${mp.sets}`}
+                  </span>
+                )}
               </button>
               <div className="row">
                 <button className="btn grow" onClick={onExpedition}>

@@ -501,6 +501,15 @@ def start_expedition(pid: str,
         raise HTTPException(422, "unknown expedition topic")
 
 
+@app.post("/api/v1/players/{pid}/music",
+          dependencies=[Depends(security.rate_limit("start", 30, 3600))])
+def start_music(pid: str, x_player_token: str = Header(default="")):
+    """Learning Music: the next five questions of the fixed curriculum
+    (multiple choice; the fifth is the boss)."""
+    p = _authed_player(pid, x_player_token)
+    return engine.start_music(p)
+
+
 # ─── Reading Room ────────────────────────────────────────────────────────────
 
 @app.get("/api/v1/players/{pid}/books")

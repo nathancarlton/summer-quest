@@ -18,7 +18,7 @@ import threading
 import uuid
 from datetime import date, datetime, timedelta, timezone
 
-from quest import ai, bank, config, expeditions, profile as profile_mod
+from quest import ai, bank, config, expeditions, music as music_mod, profile as profile_mod
 
 from . import books, connections, families, mail, security, storage, typing_tutor
 
@@ -245,6 +245,8 @@ def public_player(p):
     # after signing out (and follows a rotated code). Cached in-process.
     fam = families.get(families.family_of(p))
     p["family"] = families.public(fam) if fam else None
+    p["music_progress"] = music_progress(p)
+    p.pop("music", None)  # internal bookkeeping; the summary above is enough
     # "Ask your adult" (to connect with a friend's family) is once a day.
     p["ask_wait_seconds"] = connections.ask_wait_seconds(p)
     p.pop("asked_connect_at", None)
@@ -839,6 +841,121 @@ def start_expedition(p, topic=None):
     }
 
 
+# ─── Learning Music: a fixed curriculum, five questions at a time ───────────
+# quest/music.py holds the questions. A player works through the sets in
+# order; a set is passed with PASS_MARK right, otherwise it comes round
+# again. Pays XP like a quest (boss double) — but each question only once,
+# ever, so repeating a set can't be farmed. Touches no MCA stats, streak,
+# difficulty or accuracy: it's its own subject.
+
+def _music_state(p):
+    m = p.setdefault("music", {})
+    m.setdefault("set", 0)       # index of the next set to learn
+    m.setdefault("earned", [])   # question ids whose XP has been paid
+    return m
+
+
+def _music_info(p, set_index, review=False):
+    entry = music_mod.all_sets()[set_index]
+    done = min(_music_state(p)["set"], music_mod.total_sets())
+    return {
+        "unit": entry["unit"],
+        "set": set_index + 1,
+        "sets": music_mod.total_sets(),
+        "sets_done": done,
+        "finished_all": done >= music_mod.total_sets(),
+        "review": review,
+        "pass_mark": music_mod.PASS_MARK,
+    }
+
+
+def music_progress(p):
+    """For the home screen button."""
+    done = min(_music_state(p)["set"], music_mod.total_sets())
+    return {"sets_done": done, "sets": music_mod.total_sets(),
+            "finished_all": done >= music_mod.total_sets()}
+
+
+def start_music(p):
+    """The next set of five in the curriculum (or, once it's all done, a
+    random set to review — which pays nothing new)."""
+    active = active_quest(p)
+    if active:
+        return _resume_payload(active, p)
+    state = _music_state(p)
+    review = state["set"] >= music_mod.total_sets()
+    set_index = (random.randrange(music_mod.total_sets()) if review
+                 else state["set"])
+    entry, qs = music_mod.serve(set_index)
+    now = datetime.now(timezone.utc).isoformat()
+    quest = {
+        "id": str(uuid.uuid4()),
+        "kind": "music",
+        "set": set_index,
+        "review": review,
+        "player_id": p["id"],
+        "questions": qs,
+        "results": [],
+        "xp_gained": 0,
+        "correct_count": 0,
+        "streak_continued": False,
+        "started_at": now,
+        "q_started_at": now,
+    }
+    p["active_quest"] = quest["id"]
+    save_player(p)
+    storage.set_json(_quest_key(quest["id"]), quest)
+    log_activity(p, "music_start", {"unit": entry["unit"], "set": set_index + 1})
+    return {
+        "quest_id": quest["id"],
+        "kind": "music",
+        "music": _music_info(p, set_index, review),
+        "questions": [sanitize_question(q) for q in qs],
+        "answered": 0,
+        "correct_so_far": 0,
+        "resumed": False,
+        "ai_graded": bool(config.MINIMAX_API_KEY),
+        **_clock(p),
+    }
+
+
+def _complete_music(quest, player=None):
+    """Passed (PASS_MARK of 5) -> the next set unlocks; otherwise the same
+    set comes round again. Then the kid chooses: keep going, or home."""
+    p = player or get_player(quest["player_id"])
+    state = _music_state(p)
+    review = quest.get("review", False)
+    passed = quest["correct_count"] >= music_mod.PASS_MARK
+    if passed and not review and quest["set"] == state["set"]:
+        state["set"] += 1
+    p["active_quest"] = None
+    save_player(p)
+
+    info = _music_info(p, quest["set"], review)
+    append_history(p["id"], {
+        "kind": "music", "unit": info["unit"], "set": info["set"],
+        "player_id": p["id"], "player_name": p["name"],
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "score": quest["correct_count"], "total": len(quest["questions"]),
+        "xp_gained": quest["xp_gained"], "passed": passed,
+    })
+    storage.store.delete(_quest_key(quest["id"]))
+    log_activity(p, "music_done", {
+        "unit": info["unit"], "set": info["set"], "passed": passed,
+        "score": quest["correct_count"], "total": len(quest["questions"]),
+        "xp": quest["xp_gained"],
+    })
+    return {
+        "kind": "music",
+        "score": quest["correct_count"],
+        "total": len(quest["questions"]),
+        "xp_gained": quest["xp_gained"],
+        "passed": passed,
+        "music": info,
+        "player": public_player(p),
+    }
+
+
 # ─── The quest lifecycle: start → answer × n → complete ─────────────────────
 
 def _quest_key(qid):
@@ -897,6 +1014,8 @@ def _resume_payload(quest, p):
         info = books.BOOKS[quest["book"]]
         out["book"] = {"key": quest["book"], "title": info["title"],
                        "emoji": info["emoji"], "chapter": quest["chapter"]}
+    if quest.get("kind") == "music":
+        out["music"] = _music_info(p, quest["set"], quest.get("review", False))
     return out
 
 
@@ -977,8 +1096,10 @@ def answer_question(quest, answer, timed_out=False, player=None):
         raise IndexError("quest already complete")
     q = quest["questions"][i]
     is_expedition = quest.get("kind") == "expedition"
-    # Only daily quests have a boss; expeditions and reading quizzes don't.
-    is_boss = (quest.get("kind", "quest") == "quest"
+    is_music = quest.get("kind") == "music"
+    # Daily quests and music sets end on a boss; expeditions and reading
+    # quizzes don't.
+    is_boss = (quest.get("kind", "quest") in ("quest", "music")
                and i == len(quest["questions"]) - 1)
 
     p = player or get_player(quest["player_id"])
@@ -1002,6 +1123,8 @@ def answer_question(quest, answer, timed_out=False, player=None):
         xp = SPARKS_PER_CORRECT
     else:
         xp = config.XP_PER_CORRECT * (config.XP_BOSS_MULTIPLIER if is_boss else 1)
+    if is_music and q["id"] in _music_state(p)["earned"]:
+        xp = 0  # the curriculum is fixed: each question pays once, ever
 
     if correct:
         quest["correct_count"] += 1
@@ -1010,9 +1133,12 @@ def answer_question(quest, answer, timed_out=False, player=None):
             p["sparks"] = p.get("sparks", 0) + xp
         else:
             p["xp"] += xp
-            if is_boss:
+            if is_music:
+                if q["id"] not in _music_state(p)["earned"]:
+                    _music_state(p)["earned"].append(q["id"])
+            elif is_boss:
                 p["boss_wins"] += 1
-    if not is_expedition:  # expedition topics aren't MCA categories
+    if not (is_expedition or is_music):  # neither is an MCA category
         profile_mod.record_answer(p, q["category"], correct, q.get("subtopic"))
     if q.get("id"):
         profile_mod.record_offline(p, q["id"], correct)
@@ -1162,6 +1288,8 @@ def complete_quest(quest, player=None):
         return _complete_expedition(quest, player)
     if quest.get("kind") == "reading":
         return _complete_reading(quest, player)
+    if quest.get("kind") == "music":
+        return _complete_music(quest, player)
     p = player or get_player(quest["player_id"])
 
     xp_gained = quest["xp_gained"]
@@ -1559,11 +1687,19 @@ def challenge_answer(quest, index, player=None):
     if overturned:
         entry["correct"] = True
         is_expedition = quest.get("kind") == "expedition"
-        is_boss = (quest.get("kind", "quest") == "quest"
+        is_music = quest.get("kind") == "music"
+        is_boss = (quest.get("kind", "quest") in ("quest", "music")
                    and index == len(quest["questions"]) - 1)
         if is_expedition:
             xp_awarded = SPARKS_PER_CORRECT
             p["sparks"] = p.get("sparks", 0) + xp_awarded
+        elif is_music:
+            # Pays once like any music question; touches no MCA stats.
+            if q["id"] not in _music_state(p)["earned"]:
+                xp_awarded = config.XP_PER_CORRECT * (
+                    config.XP_BOSS_MULTIPLIER if is_boss else 1)
+                _music_state(p)["earned"].append(q["id"])
+                p["xp"] += xp_awarded
         else:
             xp_awarded = config.XP_PER_CORRECT * (
                 config.XP_BOSS_MULTIPLIER if is_boss else 1
@@ -1585,8 +1721,11 @@ def challenge_answer(quest, index, player=None):
         if q.get("id"):
             profile_mod.record_offline(p, q["id"], True)
             # An overturned ruling means the question (or its key) is bad —
-            # pull it from everyone's rotation pending parent review.
-            block_question(q["id"], "challenge_overturned", q.get("question", ""))
+            # pull it from everyone's rotation pending parent review. (The
+            # music curriculum is fixed, not a rotation: the report alone
+            # tells the developer to fix it.)
+            if quest.get("kind") != "music":
+                block_question(q["id"], "challenge_overturned", q.get("question", ""))
         save_player(p)
         file_report(p, quest, index, "challenge_won",
                     note="auto-filed: the answer-key audit found this key wrong"
@@ -1759,7 +1898,7 @@ def ingest_cli_progress(profile, session_summary):
     if existing:
         for k in ("secret_hash", "secret_hint", "auth_gen", "active_quest",
                   "google_sub", "google_email", "family_id",
-                  "time_bonus_left", "typing", "asked_connect_at",
+                  "time_bonus_left", "typing", "asked_connect_at", "music",
                   "sparks", "stickers", "expedition_wanted", "last_seen"):
             if k in existing and k not in profile:
                 profile[k] = existing[k]

@@ -139,6 +139,13 @@ Not commitments; a place so good ideas stop living in chat scrollback.
   shows it last, rendered by `guide.render_markdown` — which only handles
   headings, bullets, paragraphs, bold/italic/code and links, so keep to
   those.
+- **Learning Music is a FIXED curriculum** (`quest/music.py`, session kind
+  `"music"`): hand-written MC questions in a set order, five per lesson,
+  the 5th always the boss. Correct option is listed first in the source and
+  shuffled at serve time. Append whole lessons; never reorder or renumber
+  (progress = lessons completed; ids gate the once-only XP). It pays XP but
+  must not touch `totals`/categories/streak/difficulty — music is not an
+  MCA category — and its questions are never generated or blocklisted.
 - **The question clock is per player, per question** — never read
   `config.QUESTION_SECONDS` directly for a limit; use
   `engine.question_seconds_for(p)` (session starts send it via `_clock(p)`,
