@@ -25,8 +25,9 @@ Comes in two forms that share the same game engine:
 - **Post-quest standings** — every results screen ends with a compare-and-contrast moment: your rank, the real XP gap to the player just ahead (and behind), and who leads the board
 - **Combine-profiles offer** — a parent can queue a `merge_offer` on a player record (`{source_pid, bonus_xp}`); after their next quest — right below the standings — the kid sees an honest pitch to fold an old profile into this one (its real XP, a reunion bonus, the level they'd land on). Accepting merges XP, stats, badges, mastery, stickers, and history, then retires the old profile
 - **Family Phone** 📞 — a progress reward at Level 5: free-form voice calls between family players, about anything at all. WebRTC peer-to-peer audio (never touches the server); the backend only runs a WebSocket switchboard relaying ring/accept/decline between logged-in, unlocked players
-- **Family Mail** 📬 — short private notes between players that wait in a mailbox until read: the asynchronous sibling of the phone. Anyone can read what they're sent; *sending* is a progress reward unlocked at Level 3 (`MAIL_MIN_LEVEL`). Threads are capped at 300 messages, 500 characters each; every send lands in the parent activity trail, and the Parent Zone's **Mail** tab shows every conversation — it's a kids' app, and the privacy page says so
-- **Looks** — four color themes (Sunset, Ocean, Forest, Midnight) and three fonts (Fredoka, Nunito, Inter), each remembered per device
+- **Messages** 💬 — short private notes between players that wait in a mailbox until read: the asynchronous sibling of the phone. Anyone can read what they're sent; *sending* is a progress reward unlocked at Level 3 (`MAIL_MIN_LEVEL`). Threads are capped at 300 messages, 500 characters each; every send lands in the parent activity trail, and the Parent Zone's **Mail** tab shows every conversation — it's a kids' app, and the privacy page says so
+- **Sounds & music** 🔊 — a small audio engine (`frontend/src/audio.js`) with named cues for answers, the clock, the boss, badges, level-ups, messages and calls, plus looping background music per screen. Every file is optional: drop MP3s with the documented names into `frontend/public/audio/` (see the README there for the full list and format specs) and they play on the next deploy; a build-time manifest means nothing is ever requested that isn't there. A 🔊 button on the home screen cycles sound on → effects only → muted, remembered per device. Browsers only allow audio after the first tap, so music begins on the first interaction
+- **Looks** — four color themes (Sunset, Ocean, Forest, Midnight) and four fonts (Fredoka, Nunito, Inter, and a Book serif), each remembered per device
 - **Progress tracking** — full profile + append-only session history, synced between the CLI and the web backend
 - **Offline-safe** — no API key or no internet? Falls back to a built-in bank of 165 curated questions (plus 36 expedition trivia); sync events queue and flush later
 
@@ -71,7 +72,7 @@ First run asks for the learner's name and creates their profile (one profile per
 | `LA_RATIO` | `0.7` | Language arts share of each session |
 | `QUESTION_SECONDS` | `120` | Per-question time limit in the web app |
 | `VOICE_CHAT_MIN_LEVEL` | `5` | Level that unlocks the Family Phone |
-| `MAIL_MIN_LEVEL` | `3` | Level that unlocks *sending* Family Mail (reading is always open) |
+| `MAIL_MIN_LEVEL` | `3` | Level that unlocks *sending* Messages (reading is always open) |
 | `DATABASE_URL` | blank | Backend only: Postgres for durable storage (else local SQLite) |
 | `CORS_ORIGINS` | blank | Backend only: comma-separated allowed browser origins (blank = all) |
 
@@ -94,14 +95,14 @@ backend/app/      # FastAPI backend (imports quest/ directly — no duplication)
   engine.py       # quests, expeditions, resume, challenges, pools + serve gate,
                   # standings, profile merges
   voice.py        # Family Phone signaling (WebSocket switchboard for WebRTC)
-  mail.py         # Family Mail: private notes between players + parent view
+  mail.py         # Messages: private notes between players + parent view
   families.py     # families: codes, parent passwords, the home family
   typing_tutor.py # Typing Practice drills + the extra-time bonus
   storage.py      # SQLite locally, Postgres via DATABASE_URL in production
 frontend/         # React (Vite) app for Vercel
   src/screens/    # PickPlayer, LinkGoogle, Onboarding, Home, Quest, Summary, Stats,
                   # Leaderboard, Topics (expeditions), VoiceChat (Family Phone),
-                  # Mail (Family Mail), Library/Reader (Reading Room), Admin
+                  # Mail (Messages), Library/Reader (Reading Room), Admin
 scripts/          # one-shot deploy helpers + CLI-progress importer
 .github/workflows/ # push-to-deploy: calls the Render deploy hook
 render.yaml       # Render service definition (build + start commands, env vars)
@@ -185,7 +186,7 @@ The frontend reads `VITE_API_URL` (defaults to `http://localhost:8000`).
 | `POST /api/v1/players/{id}/merge` | accept a pending combine-profiles offer (owner-only) |
 | `GET /api/v1/players/{id}/typing` | Typing Practice lessons (done/unlocked) + bonus questions left |
 | `POST /api/v1/players/{id}/typing/{n}/start` · `/finish` | begin a drill; report `{mistakes}` — a pass grants +30s on the next 10 questions |
-| `GET /api/v1/players/{id}/mail` | Family Mail inbox: everyone in the family with unread counts + last snippet |
+| `GET /api/v1/players/{id}/mail` | Messages inbox: everyone in the family with unread counts + last snippet |
 | `GET /api/v1/players/{id}/mail/{other}` | one conversation, oldest first (opening it marks it read) |
 | `POST /api/v1/players/{id}/mail/{other}` | `{text}` send a note (≤500 chars; sender must be at `MAIL_MIN_LEVEL`+; 60/hour) |
 | `GET /api/v1/mail` | parent view: every conversation in their family |

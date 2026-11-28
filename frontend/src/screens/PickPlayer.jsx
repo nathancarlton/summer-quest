@@ -1,5 +1,6 @@
 import FontPicker from '../FontPicker.jsx'
 import GoogleButton, { googleEnabled } from '../GoogleButton.jsx'
+import SoundToggle from '../SoundToggle.jsx'
 import ThemePicker from '../ThemePicker.jsx'
 
 const loginTag = (p) => {
@@ -39,6 +40,7 @@ export default function PickPlayer({ family, roster, notice, onPick, onNew, onGo
       <div className="foot-row">
         <ThemePicker />
         <FontPicker />
+        <SoundToggle />
       </div>
       <button className="link" onClick={onAdmin}>
         🔧 Parent zone

@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { api } from '../api.js'
+import { sfx } from '../audio.js'
 import { PREF_QUESTIONS, pick } from '../constants.js'
 
 // Earning a badge unlocks a bonus: add (or refresh) one favorite that gets
@@ -163,6 +164,19 @@ function MergeOffer({ playerId, offer }) {
 
 // ui.session_summary: score, XP, streak bonus, newly unlocked badges.
 export default function Summary({ summary, onHome }) {
+  // Fanfare first, then the extras staggered so they don't pile up.
+  useEffect(() => {
+    const exp = summary.kind === 'expedition'
+    sfx(exp ? 'expedition_complete' : 'quest_complete')
+    const extras = []
+    if (exp && summary.sticker) extras.push('sticker')
+    if (!exp && summary.streak_bonus > 0) extras.push('streak')
+    if (!exp && summary.new_badges?.length) extras.push('badge')
+    const timers = extras.map((cue, i) => setTimeout(() => sfx(cue), 900 + i * 700))
+    return () => timers.forEach(clearTimeout)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   if (summary.kind === 'reading') {
     return (
       <div className="shell center">

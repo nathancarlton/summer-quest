@@ -163,6 +163,48 @@ GUIDE = [
         ],
     },
     {
+        "title": "💬 Messages, 🔊 sounds, fonts",
+        "items": [
+            {"q": "What is Messages?",
+             "a": ["Short private notes between players in the SAME family, "
+                   "waiting in a mailbox until read. Home screen → 💬 Messages; "
+                   "a purple “N new” badge shows unread mail.",
+                   "Anyone can read what they're sent. SENDING unlocks at Level 3 "
+                   "(MAIL_MIN_LEVEL on Render) — a progress reward like the "
+                   "phone at Level 5. Locked kids see “sending unlocks at Level 3”.",
+                   "500 characters per message, 300 kept per pair, 60 sends an "
+                   "hour. Every send shows in Activity; the whole conversation "
+                   "is readable here on the 💬 Messages tab (parents see their "
+                   "own family; the developer picks a family).",
+                   "An open conversation re-checks every 15 s and shows a small "
+                   "“Checking for new messages…” line while it does. It only "
+                   "redraws when something changed."]},
+            {"q": "Kids want to message friends in OTHER families",
+             "a": "Not built. Recommended design, pending the developer's call: "
+                  "parent-approved friend codes on top of families — no search "
+                  "or discovery, one parent issues a code for their kid, the "
+                  "other parent redeems it for theirs, both Parent Zones can "
+                  "read those threads, either parent can revoke. Leaderboard and "
+                  "phone stay family-only."},
+            {"q": "How do I add sounds and music?",
+             "a": ["Drop MP3s into frontend/public/audio/sfx/ and /music/ using "
+                   "the exact names in frontend/public/audio/README.md (that "
+                   "file also has the format and loudness specs), commit, push. "
+                   "Nothing else to configure.",
+                   "Every file is optional. A build step writes a manifest of "
+                   "what exists, so the game never requests a missing file.",
+                   "Music starts on the kid's first tap (browsers block sound "
+                   "before any interaction), fades between screens, pauses when "
+                   "the tab is hidden, and is silent in Messages, calls and here.",
+                   "The 🔊 button (picker, home, quest header) cycles sound on → "
+                   "effects only → muted, remembered per device."]},
+            {"q": "Fonts",
+             "a": "Four: Playful (Fredoka), Friendly (Nunito), Clean (Inter) and "
+                  "Book (Iowan Old Style / Palatino / Georgia serif). The "
+                  "Paperback theme forces the Book serif while it's active."},
+        ],
+    },
+    {
         "title": "❓ FAQ",
         "items": [
             {"q": "A kid's device suddenly asks for a family code. Why?",
@@ -273,6 +315,22 @@ GUIDE = [
                    "NOT tested: a tablet's on-screen keyboard, and whether the "
                    "drills feel right for an actual 11-year-old — watch one kid "
                    "do lesson 1"]},
+            {"q": "Messages + audio engine (2026-11-28) — what was checked",
+             "a": ["API test, passed: inbox ordering, Level-3 send gate, "
+                   "self-send/empty/unknown/oversize rejected, cross-player "
+                   "token rejected, unread counts in the player payload and "
+                   "cleared on open, one thread for both directions, activity "
+                   "line, parent view + gate, 300-message cap, profile merge "
+                   "carries conversations",
+                   "Browser pass, passed: write/reply with Enter, bubbles, "
+                   "snippets with “You:”, home badge appears and clears, "
+                   "Parent Zone 💬 Messages tab; a poll tick was measured to "
+                   "remove zero DOM nodes (the reported “blink” did not "
+                   "reproduce in Chromium — suspect a phone repaint)",
+                   "Audio: no files exist yet, so only the plumbing ran — build "
+                   "manifest, toggle, no console errors with an empty manifest. "
+                   "NOT tested: actual playback, autoplay unlock on iOS, music "
+                   "crossfades. Check on a phone once the first files land."]},
             {"q": "How to test changes locally",
              "a": ["Engine/API tests with AI and network mocked — never call "
                    "MiniMax from dev",

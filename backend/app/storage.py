@@ -11,8 +11,8 @@ Keys in use:
   quest:{id}    -> an in-flight session (questions WITH answers, results so far)
   pool:{pid}    -> pre-generated themed sessions for that player
   history:{pid} -> list of completed-session summaries
-  mail:{pid}    -> Family Mail summary (per-thread unread counts + snippets)
-  thread:{a}:{b}-> Family Mail messages between two players (ids sorted)
+  mail:{pid}    -> Messages summary (per-thread unread counts + snippets)
+  thread:{a}:{b}-> Messages between two players (ids sorted)
   family:{fid}  -> a family (name, code, parent password hash) — see families.py
 """
 import json

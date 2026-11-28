@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import AiDot from '../AiDot.jsx'
+import SoundToggle from '../SoundToggle.jsx'
+import { music, sfx } from '../audio.js'
 import { api } from '../api.js'
 import { CATEGORY_LABELS, CHEERS, ENCOURAGE, pick } from '../constants.js'
 
@@ -78,6 +80,7 @@ export default function Quest({ quest, onFinish }) {
     else setSubmitted(answer)
     try {
       const r = await api.answer(quest.quest_id, answer, timedOut)
+      sfx(timedOut ? 'timeout' : r.correct ? (isBoss ? 'boss_hit' : 'correct') : 'incorrect')
       setCheer(timedOut ? "⏰ Time's up!" : pick(r.correct ? CHEERS : ENCOURAGE))
       if (r.correct) setCorrectSoFar((c) => c + 1)
       if (r.next_seconds) setNextSeconds(r.next_seconds)
@@ -162,8 +165,16 @@ export default function Quest({ quest, onFinish }) {
   }, [timerRunning, index])
   useEffect(() => {
     if (secondsLeft === 0 && timerRunning) submit('', true)
+    else if (timerRunning && secondsLeft <= 10) sfx('tick')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [secondsLeft, timerRunning])
+  // The boss gets its own soundtrack: a build-up on the intro card, then
+  // battle music for the question itself (App restores the normal track on
+  // the summary screen).
+  useEffect(() => {
+    if (isExpedition || !isBoss) return
+    music(showBossIntro ? 'boss_approaches' : 'boss_battle')
+  }, [showBossIntro, isBoss, isExpedition])
 
   return (
     <div className="shell">
@@ -180,7 +191,7 @@ export default function Quest({ quest, onFinish }) {
           </span>
         )}
         <span className="q-cat">
-          {header} <AiDot />
+          {header} <SoundToggle /> <AiDot />
         </span>
       </div>
       <div className="progress slim">

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, getFamilyCode, setFamilyCode, setToken } from './api.js'
 import FamilyGate from './screens/FamilyGate.jsx'
+import { music, sfx, stopMusic } from './audio.js'
 import PickPlayer from './screens/PickPlayer.jsx'
 import Onboarding from './screens/Onboarding.jsx'
 import Login from './screens/Login.jsx'
@@ -38,6 +39,17 @@ export default function App() {
   const [summary, setSummary] = useState(null)
   const [active, setActive] = useState(null) // unfinished session info
   const [readerPos, setReaderPos] = useState(null) // {book, chapter}
+
+  // Background music follows the screen. The boss moments override this
+  // from inside Quest; calls, messages and the Parent Zone are silent.
+  useEffect(() => {
+    if (screen === 'quest')
+      music(quest?.kind === 'expedition' ? 'expedition' : 'quest')
+    else if (screen === 'summary') music('victory')
+    else if (screen === 'library' || screen === 'reader') music('reading')
+    else if (screen === 'voice' || screen === 'mail' || screen === 'admin') stopMusic()
+    else if (screen !== 'loading' && screen !== 'error') music('home')
+  }, [screen, quest?.kind])
   const [error, setError] = useState('')
 
   const refreshActive = (p) => {
@@ -237,7 +249,9 @@ export default function App() {
   }
 
   const finishQuest = async () => {
+    const levelBefore = player?.level?.num || 0
     const s = await api.complete(quest.quest_id)
+    if (s.player?.level?.num > levelBefore) setTimeout(() => sfx('level_up'), 1800)
     setSummary(s)
     setPlayer(s.player)
     setQuest(null)

@@ -106,7 +106,7 @@ function Session({ s }) {
   )
 }
 
-// Every Family Mail conversation, newest first — a kids' app, so the parent
+// Every Messages conversation, newest first — a kids' app, so the parent
 // can read what's being said.
 function MailView({ adminKey, fam }) {
   const [threads, setThreads] = useState(null)
@@ -123,9 +123,9 @@ function MailView({ adminKey, fam }) {
   }, [adminKey, fam])
 
   if (error) return <p className="error">{error}</p>
-  if (!threads) return <div className="card"><p className="muted">Loading mail…</p></div>
+  if (!threads) return <div className="card"><p className="muted">Loading messages…</p></div>
   if (threads.length === 0)
-    return <div className="card"><p className="muted">No messages yet — the mailboxes are empty.</p></div>
+    return <div className="card"><p className="muted">No messages yet — nobody has written to anyone.</p></div>
   return (
     <div className="stack">
       {threads.map((t) => (
@@ -900,7 +900,7 @@ export default function Admin({ onBack }) {
           className={`btn grow ${tab === 'mail' ? 'primary' : ''}`}
           onClick={() => setTab('mail')}
         >
-          ✉️ Mail
+          💬 Messages
         </button>
         <button
           className={`btn grow ${tab === 'family' ? 'primary' : ''}`}

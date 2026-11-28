@@ -158,8 +158,9 @@ def all_threads(family_id=None, limit_per_thread=50):
             thread = get_thread(a, b)
             if not thread:
                 continue
+            pair = sorted(((a, names[a]), (b, names[b])), key=lambda x: x[1].lower())
             out.append({
-                "players": [{"id": a, "name": names[a]}, {"id": b, "name": names[b]}],
+                "players": [{"id": i, "name": nm} for i, nm in pair],
                 "count": len(thread),
                 "last_ts": thread[-1]["ts"],
                 "messages": [{**m, "from_name": names.get(m["from"], "?")}

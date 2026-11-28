@@ -4,7 +4,9 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "predev": "node scripts/audio-manifest.mjs",
     "dev": "vite",
+    "prebuild": "node scripts/audio-manifest.mjs",
     "build": "vite build",
     "preview": "vite preview"
   },

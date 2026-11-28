@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { voiceWsUrl } from '../api.js'
+import { sfx } from '../audio.js'
 
 // Family Phone: free-form voice calls between players, unlocked at Level 5.
 // The backend only relays call setup (who's calling whom + WebRTC handshake);
@@ -23,6 +24,14 @@ export default function VoiceChat({ player, onBack }) {
   const pendingIce = useRef([])
   const callRef = useRef(null)
   callRef.current = call
+
+  // Ring while a call is coming in (repeats until answered or declined).
+  useEffect(() => {
+    if (call?.state !== 'ringing') return undefined
+    sfx('ring')
+    const t = setInterval(() => sfx('ring'), 3000)
+    return () => clearInterval(t)
+  }, [call?.state])
 
   const send = (msg) => {
     const ws = wsRef.current

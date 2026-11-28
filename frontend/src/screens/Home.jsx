@@ -1,5 +1,6 @@
 import AiDot from '../AiDot.jsx'
 import FontPicker from '../FontPicker.jsx'
+import SoundToggle from '../SoundToggle.jsx'
 import ThemePicker from '../ThemePicker.jsx'
 
 // The HUD from ui.py: XP, level, streak, badges, progress to next level.
@@ -93,11 +94,11 @@ export default function Home({ player, active, onStart, onExpedition, onLibrary,
             </span>
           </button>
           <button className="btn big" onClick={onMail}>
-            📬 Family Mail{' '}
+            💬 Messages{' '}
             {unread > 0 ? (
               <span className="mail-badge">{unread} new</span>
             ) : (
-              <span className="muted">— notes for the family</span>
+              <span className="muted">— write to the family</span>
             )}
           </button>
         </div>
@@ -108,6 +109,7 @@ export default function Home({ player, active, onStart, onExpedition, onLibrary,
       <div className="foot-row">
         <ThemePicker />
         <FontPicker />
+        <SoundToggle />
         <AiDot />
       </div>
     </div>
