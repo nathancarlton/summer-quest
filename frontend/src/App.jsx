@@ -270,7 +270,28 @@ export default function App() {
 
   const finishQuest = async () => {
     const levelBefore = player?.level?.num || 0
-    const s = await api.complete(quest.quest_id)
+    let s
+    try {
+      try {
+        s = await api.complete(quest.quest_id)
+      } catch (e) {
+        // No HTTP status = the reply never arrived (weak signal, the server
+        // restarting). Finishing is safe to ask twice, so quietly ask again
+        // before showing the kid an error.
+        if (e.status) throw e
+        await new Promise((r) => setTimeout(r, 1500))
+        s = await api.complete(quest.quest_id)
+      }
+    } catch (e) {
+      // The session is gone on the server and it has no summary for us
+      // either — never leave a kid stuck on the Finish button. Home shows
+      // their up-to-date progress.
+      if (e.status !== 404) throw e
+      setQuest(null)
+      setActive(null)
+      await goHome()
+      return
+    }
     if (s.player?.level?.num > levelBefore) setTimeout(() => sfx('level_up'), 1800)
     setSummary(s)
     setPlayer(s.player)

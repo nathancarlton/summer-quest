@@ -29,6 +29,7 @@ import base64
 import binascii
 import hmac
 import os
+import threading
 import time
 from typing import Optional
 
@@ -590,13 +591,30 @@ def answer_question(qid: str, body: AnswerBody,
         raise HTTPException(409, "all questions already answered")
 
 
+_complete_lock = threading.Lock()
+
+
 @app.post("/api/v1/quests/{qid}/complete")
 def complete_quest(qid: str, x_player_token: str = Header(default="")):
-    quest, player = _authed_quest(qid, x_player_token)
-    try:
-        return engine.complete_quest(quest, player)
-    except ValueError as e:
-        raise HTTPException(409, str(e))
+    """Finish a session. Safe to ask twice: if the first reply never reached
+    the app (weak signal, a restart mid-request), the repeat gets the same
+    summary back instead of "quest not found". One at a time, so a double
+    tap can't pay the completion rewards twice."""
+    with _complete_lock:
+        quest = engine.get_quest(qid)
+        if quest is None:
+            p = engine.player_for_token(x_player_token)
+            again = engine.replay_summary(p, qid) if p else None
+            if again:
+                return again
+            raise HTTPException(404, "quest not found (already completed?)")
+        player = _authed_player(quest["player_id"], x_player_token)
+        try:
+            summary = engine.complete_quest(quest, player)
+        except ValueError as e:
+            raise HTTPException(409, str(e))
+        engine.remember_summary(player, qid, summary)
+        return summary
 
 
 class ChallengeBody(BaseModel):

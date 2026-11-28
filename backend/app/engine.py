@@ -250,6 +250,7 @@ def public_player(p):
     # "Ask your adult" (to connect with a friend's family) is once a day.
     p["ask_wait_seconds"] = connections.ask_wait_seconds(p)
     p.pop("asked_connect_at", None)
+    p.pop("last_done", None)  # the retry copy of the last summary — internal
     p.pop("family_id", None)
     quest = active_quest(p)
     p["active_info"] = (
@@ -1280,6 +1281,27 @@ def accept_merge(p):
             "player": public_player(p)}
 
 
+# Finishing must survive a retry. "Complete" deletes the session, so if the
+# reply is lost on the way back (a phone on a weak signal, the server
+# restarting for a deploy) the app's second try used to find nothing and
+# strand the kid on the Finish button with "quest not found". The last
+# summary is therefore kept on the player and handed back to a repeat ask.
+
+def remember_summary(p, quest_id, summary):
+    p["last_done"] = {"id": quest_id,
+                      "summary": {k: v for k, v in summary.items() if k != "player"}}
+    save_player(p)
+
+
+def replay_summary(p, quest_id):
+    """The summary of the session this player just finished, if `quest_id`
+    is that session — with their profile as it is now. Else None."""
+    last = p.get("last_done") or {}
+    if not quest_id or last.get("id") != quest_id:
+        return None
+    return {**last["summary"], "player": public_player(p), "replayed": True}
+
+
 def complete_quest(quest, player=None):
     """Streak bonus, badges, history — then the quest record is deleted."""
     if len(quest["results"]) < len(quest["questions"]):
@@ -1899,6 +1921,7 @@ def ingest_cli_progress(profile, session_summary):
         for k in ("secret_hash", "secret_hint", "auth_gen", "active_quest",
                   "google_sub", "google_email", "family_id",
                   "time_bonus_left", "typing", "asked_connect_at", "music",
+                  "last_done",
                   "sparks", "stickers", "expedition_wanted", "last_seen"):
             if k in existing and k not in profile:
                 profile[k] = existing[k]

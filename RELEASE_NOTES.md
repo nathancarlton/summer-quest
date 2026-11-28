@@ -105,6 +105,11 @@ What's new for players and parents, newest first. Summer Quest is a daily
 
 ### Fixes
 
+- **No more getting stuck on "Finish".** If the connection hiccuped right as
+  you finished a quest or lesson, the game could say "quest not found" and
+  refuse to move on. Your points were always saved; now the game picks up
+  where it should.
+
 - **A shorter, clearer privacy page.** Rewritten so a parent can skim it: a
   five-line summary at the top, then short lists of what is stored, why,
   and who can see it.

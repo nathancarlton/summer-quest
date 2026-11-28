@@ -146,6 +146,12 @@ Not commitments; a place so good ideas stop living in chat scrollback.
   (progress = lessons completed; ids gate the once-only XP). It pays XP but
   must not touch `totals`/categories/streak/difficulty — music is not an
   MCA category — and its questions are never generated or blocklisted.
+- **Finishing a session must be safe to ask twice.** `complete` deletes the
+  quest record, so the endpoint keeps the summary on the player
+  (`engine.remember_summary` / `replay_summary`) and returns it to a repeat
+  request; the app retries once on a lost reply and goes home on a 404.
+  Any new session kind gets this for free through the one endpoint — don't
+  add a second completion route.
 - **The question clock is per player, per question** — never read
   `config.QUESTION_SECONDS` directly for a limit; use
   `engine.question_seconds_for(p)` (session starts send it via `_clock(p)`,

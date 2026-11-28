@@ -565,6 +565,20 @@ GUIDE = [
     {
         "title": "❓ FAQ",
         "items": [
+            {"q": "A kid saw “quest not found (already completed?)” on the Finish button.",
+             "a": ["Fixed 2026-11-28. Cause: finishing a session deleted it on "
+                   "the server, so if the reply never reached the device — a "
+                   "weak signal, or the server restarting because a change "
+                   "was just deployed — the second tap found nothing and the "
+                   "kid was stuck. Their points had been saved; only the "
+                   "summary screen was lost.",
+                   "Now the server keeps each player's last summary and hands "
+                   "it back if asked again, the app retries by itself once, "
+                   "and if all else fails it returns home instead of "
+                   "trapping the kid.",
+                   "Worth knowing: every deploy restarts the backend for a "
+                   "few seconds. A kid mid-question may see one failed tap; "
+                   "trying again works."]},
             {"q": "A kid's device suddenly asks for a family code. Why?",
              "a": "The device was signed out when families went live, or the "
                   "family code was replaced, or it's a new device/browser. Type "
@@ -800,6 +814,19 @@ GUIDE = [
                    "pausing and resuming",
                    "NOT checked: the questions themselves with a real kid or "
                    "a music teacher — read them over"]},
+            {"q": "Retry-safe Finish (2026-11-28) — what was checked",
+             "a": ["API test, passed, for quests, expeditions and music: "
+                   "asking to finish twice returns the same summary and pays "
+                   "nothing twice; another player's token, no token, or a "
+                   "made-up id still gets “not found”; only the most recent "
+                   "session replays; an unfinished session still can't be "
+                   "finished early",
+                   "Browser test on an emulated iPhone, passed: the server "
+                   "finished the lesson but the reply was dropped; tapping "
+                   "Finish again reached the summary and “keep going” "
+                   "started the next round",
+                   "NOT checked: on a real iPhone, and chapter quizzes "
+                   "specifically (they share the same code path)"]},
             {"q": "How to test changes locally",
              "a": ["Engine/API tests with AI and network mocked — never call "
                    "MiniMax from dev",
