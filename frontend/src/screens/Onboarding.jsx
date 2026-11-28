@@ -113,8 +113,8 @@ export default function Onboarding({ google, family, notice, onCreate, onGoogle,
             <div className="or-row">
               <span>or skip the password</span>
             </div>
-            <GoogleButton onCredential={onGoogle} text="continue_with" />
             {notice && <p className="hint-box">{notice}</p>}
+            <GoogleButton onCredential={onGoogle} text="continue_with" />
           </>
         )}
       </form>

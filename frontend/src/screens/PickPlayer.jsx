@@ -26,15 +26,19 @@ export default function PickPlayer({ family, roster, notice, onPick, onNew, onGo
           <button className="btn ghost" onClick={onNew}>
             ✨ New adventurer
           </button>
-          {googleEnabled() && (
+          {/* The notice sits directly ABOVE the Google button: it's usually
+              "tap the Google button below 👇", so it has to point at it. */}
+          {googleEnabled() ? (
             <>
               <div className="or-row">
                 <span>or</span>
               </div>
+              {notice && <p className="hint-box">{notice}</p>}
               <GoogleButton onCredential={onGoogle} />
             </>
+          ) : (
+            notice && <p className="hint-box">{notice}</p>
           )}
-          {notice && <p className="hint-box">{notice}</p>}
         </div>
       </div>
       <div className="foot-row">

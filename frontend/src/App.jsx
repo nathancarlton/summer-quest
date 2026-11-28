@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, getFamilyCode, setFamilyCode, setToken } from './api.js'
 import FamilyGate from './screens/FamilyGate.jsx'
+import { googleEnabled } from './GoogleButton.jsx'
 import { music, sfx, stopMusic } from './audio.js'
 import PickPlayer from './screens/PickPlayer.jsx'
 import Onboarding from './screens/Onboarding.jsx'
@@ -157,7 +158,11 @@ export default function App() {
     // method at all — and a nudge toward the Google button for players whose
     // only way in is Google.
     if (!entry.has_secret && entry.has_google) {
-      setPickNotice(`${entry.name} signs in with Google — tap the Google button below 👇`)
+      setPickNotice(
+        googleEnabled()
+          ? `${entry.name} signs in with Google — tap the Google button below 👇`
+          : `${entry.name} signs in with Google, but Google sign-in isn't available right now — ask your grown-up.`,
+      )
       return
     }
     setPickNotice('')

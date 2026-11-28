@@ -57,6 +57,11 @@ What's new for players and parents, newest first. Summer Quest is a daily
   over time.
 - **New "Book" font** for anyone who likes a classic storybook look.
 
+### Fixes
+
+- **"Tap the Google button below" now really is above the button.** The
+  hint used to appear underneath it.
+
 ## November 27, 2026
 
 - **Sign in with Google.** Connect a Google account to your player and get
