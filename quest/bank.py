@@ -789,7 +789,7 @@ BANK = [
 
     # ─── GRAMMAR (expansion pack) ────────────────────────────────────────────
     {"category": "grammar", "type": "mc",
-     "question": "Which sentence uses the correct verb tense: 'By the time we arrived, the movie ___.'",
+     "question": "Which words correctly complete the sentence? 'By the time we arrived, the movie ___.'",
      "passage": None,
      "options": ["A. already starts", "B. had already started",
                  "C. will already start", "D. already starting"],
@@ -833,7 +833,7 @@ BANK = [
      "passage": None,
      "options": ["A. was", "B. were", "C. are", "D. have been"],
      "answer": "A",
-     "explanation": "'Neither' is singular, so it takes a singular verb: was."},
+     "explanation": "The subject is 'neither' (not one and not the other), which is singular — 'answers' is just part of the phrase 'of the answers'. A singular subject takes the only singular verb here: was."},
     {"category": "grammar", "type": "mc",
      "question": "Which sentence keeps its verb tense consistent?",
      "passage": None,
@@ -1385,6 +1385,10 @@ def personalized(prefs):
     prefs = prefs or {}
     food = (prefs.get("food") or "pizza").strip()
     unit = config.FOOD_UNITS.get(food.lower(), config.DEFAULT_FOOD_UNIT)
+    # Favorites are free text ("The whole pizza"), so the sentence must read
+    # right around ANY phrase: lower-case it, drop a leading article, and
+    # count plates of it rather than pluralizing the food itself.
+    food_phrase = re.sub(r"^(the|a|an|some|my)\s+", "", food.lower()) or "pizza"
     animal = (prefs.get("animal") or "cat").strip()
 
     per = random.choice([6, 7, 8, 9])
@@ -1395,8 +1399,9 @@ def personalized(prefs):
     options, answer = _mc_from_numbers(left, [total, eaten, left + per])
     food_q = {
         "category": "math_challenge", "type": "mc",
-        "question": (f"You get {servings} {food}, and each has {per} {unit}. "
-                     f"You eat {eaten} {unit} in all. How many {unit} are left?"),
+        "question": (f"You get {servings} plates of {food_phrase}, and each plate has "
+                     f"{per} {unit}. You eat {eaten} {unit} in all. "
+                     f"How many {unit} are left?"),
         "passage": None, "options": options, "answer": answer,
         "explanation": f"{servings} × {per} = {total} {unit} to start. {total} − {eaten} = {left} left.",
     }
