@@ -836,11 +836,34 @@ function FamilyPanel({ adminKey, info, onChanged, onNewKey, onPick }) {
   )
 }
 
+// A Parent Zone sign-in doesn't linger. After IDLE_MS without a tap, key
+// press or scroll, the parent is signed out — whether the Parent Zone is
+// open in front of them or the tab was closed and reopened later. (The
+// server also refuses a parent token after 12 hours, whatever the device
+// kept.) The same rule covers the developer key saved on a device.
+const IDLE_MS = 15 * 60 * 1000
+const SEEN_KEY = 'sq_admin_seen'
+const savedSession = () => {
+  const key = localStorage.getItem('sq_admin') || ''
+  const seen = Number(localStorage.getItem(SEEN_KEY) || 0)
+  if (key && Date.now() - seen > IDLE_MS) {
+    localStorage.removeItem('sq_admin')
+    localStorage.removeItem(SEEN_KEY)
+    return ''
+  }
+  return key
+}
+const touchSession = () => localStorage.setItem(SEEN_KEY, String(Date.now()))
+const dropSession = () => {
+  localStorage.removeItem('sq_admin')
+  localStorage.removeItem(SEEN_KEY)
+}
+
 // The Parent Zone. A parent signs in with their family code + parent
 // password and sees their own family only. The developer signs in with the
 // backend's SYNC_TOKEN and can look at any family, or all of them at once.
 export default function Admin({ onBack }) {
-  const [key, setKey] = useState(localStorage.getItem('sq_admin') || '')
+  const [key, setKey] = useState(savedSession)
   const [info, setInfo] = useState(null) // {developer, family, families?} once signed in
   const [fam, setFam] = useState('') // developer only: family id in view ('' = all)
   const [devMode, setDevMode] = useState(false)
@@ -852,6 +875,7 @@ export default function Admin({ onBack }) {
   const [busy, setBusy] = useState(false)
   const [checking, setChecking] = useState(Boolean(key))
   const [confirmClear, setConfirmClear] = useState(false)
+  const [timedOut, setTimedOut] = useState(false)
 
   const scope = info?.developer ? fam : ''
 
@@ -862,13 +886,46 @@ export default function Admin({ onBack }) {
     setReports([...list].reverse()) // newest first
     setKey(k)
     localStorage.setItem('sq_admin', k)
+    touchSession()
+    setTimedOut(false)
   }
+
+  // Signed in: any tap, key or scroll counts as "still here"; a quiet
+  // IDLE_MS signs out. Checked on a timer and whenever the tab comes back
+  // to the front (timers are throttled in background tabs).
+  const signedIn = Boolean(info)
+  useEffect(() => {
+    if (!signedIn) return undefined
+    let last = Date.now()
+    const active = () => {
+      const now = Date.now()
+      if (now - last > 5000) touchSession() // don't write on every pixel of scroll
+      last = now
+    }
+    const check = () => {
+      if (Date.now() - last <= IDLE_MS) return
+      dropSession()
+      setInfo(null)
+      setKey('')
+      setPassword('')
+      setTimedOut(true)
+    }
+    const events = ['pointerdown', 'keydown', 'scroll', 'touchstart']
+    events.forEach((e) => window.addEventListener(e, active, { passive: true, capture: true }))
+    document.addEventListener('visibilitychange', check)
+    const timer = setInterval(check, 15000)
+    return () => {
+      events.forEach((e) => window.removeEventListener(e, active, { capture: true }))
+      document.removeEventListener('visibilitychange', check)
+      clearInterval(timer)
+    }
+  }, [signedIn])
 
   // A saved parent token / developer key signs straight back in.
   useEffect(() => {
     if (!key) return
     open(key)
-      .catch(() => localStorage.removeItem('sq_admin'))
+      .catch(dropSession)
       .finally(() => setChecking(false))
   }, [])
 
@@ -943,6 +1000,12 @@ export default function Admin({ onBack }) {
       <div className="shell center">
         <h1 className="logo">🔧 Parent Zone</h1>
         <form className="card" onSubmit={signIn}>
+          {timedOut && (
+            <p className="hint-box">
+              🔒 You were signed out after {IDLE_MS / 60000} minutes without activity, to keep the
+              Parent Zone private. Sign in again to carry on.
+            </p>
+          )}
           {devMode ? (
             <>
               <p className="muted">
@@ -1138,7 +1201,7 @@ export default function Admin({ onBack }) {
         <button
           className="btn grow"
           onClick={() => {
-            localStorage.removeItem('sq_admin')
+            dropSession()
             onBack()
           }}
         >

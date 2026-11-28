@@ -54,6 +54,8 @@ What's new for players and parents, newest first. Summer Quest is a daily
 - **Parents: one tap with Google.** Connect your Google account on the Family
   tab of the Parent Zone, and from then on it opens with "Sign in with
   Google" — no family code, no password. Each grown-up can connect their own.
+- **The Parent Zone signs out by itself** after 15 minutes without activity,
+  so it isn't left open on a shared device.
 - **Players with Google connected** now see the Google button on the password
   screen too, so there's no need to type the secret password.
 

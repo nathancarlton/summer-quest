@@ -294,10 +294,18 @@ def check_parent_password(fam, password):
         security.verify_secret(password, fam["parent_hash"])
 
 
+# A Parent Zone sign-in is short-lived. The app signs a parent out after 15
+# idle minutes (frontend, Admin.jsx); this is the hard stop behind that — a
+# token is refused once it is this old, however it was kept.
+PARENT_TOKEN_HOURS = 12
+
+
 def issue_parent_token(fam):
     token = security.new_token()
-    storage.set_json(_ptoken_key(token),
-                     {"fid": fam["id"], "gen": fam.get("parent_gen", 0)})
+    storage.set_json(_ptoken_key(token), {
+        "fid": fam["id"], "gen": fam.get("parent_gen", 0),
+        "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    })
     return token
 
 
@@ -306,6 +314,13 @@ def family_for_parent_token(token):
         return None
     rec = storage.get_json(_ptoken_key(token))
     if not rec:
+        return None
+    try:
+        age = datetime.now(timezone.utc) - datetime.fromisoformat(rec["at"])
+    except (KeyError, ValueError):
+        age = None  # issued before tokens were dated: treat as expired
+    if age is None or age.total_seconds() > PARENT_TOKEN_HOURS * 3600:
+        storage.store.delete(_ptoken_key(token))
         return None
     fam = get(rec.get("fid"))
     if fam is None or rec.get("gen") != fam.get("parent_gen", 0):

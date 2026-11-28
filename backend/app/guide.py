@@ -129,6 +129,24 @@ GUIDE = [
                    "parent sign-in and that grown-up's own player login.",
                    "The developer view still needs the developer key — on "
                    "purpose; it opens every family."]},
+            {"q": "…know when the Parent Zone signs someone out?",
+             "a": ["After 15 minutes with no tap, key press or scroll, the "
+                   "Parent Zone signs out and says why. Using it keeps it "
+                   "open.",
+                   "Closing the tab doesn't keep you in either: come back more "
+                   "than 15 minutes after your last activity and you're asked "
+                   "to sign in.",
+                   "“Exit Parent Zone” still signs out immediately.",
+                   "Behind that, the server refuses any parent sign-in older "
+                   "than 12 hours, whatever a device kept.",
+                   "The same 15-minute rule applies to your developer key on "
+                   "a device. (The key itself never expires — only the copy "
+                   "the browser remembers is dropped.)",
+                   "Parents who connected Google get back in with one tap, so "
+                   "the timeout costs them little.",
+                   "To change the times: IDLE_MS in "
+                   "frontend/src/screens/Admin.jsx and PARENT_TOKEN_HOURS in "
+                   "backend/app/families.py."]},
             {"q": "…help a parent who forgot the parent password?",
              "a": "Open their family → Parent password → “Generate a one-time "
                   "password instead”. Send it to them; they change it after "
@@ -707,6 +725,18 @@ GUIDE = [
                    "Browser pass, passed: both rankings, the tie showing two "
                    "🥈, the unranked row, the Everyone / My family switch",
                    "NOT checked: how kids react to an accuracy ranking"]},
+            {"q": "Parent Zone auto sign-out (2026-11-28) — what was checked",
+             "a": ["Browser test with simulated time, passed: 20 minutes of "
+                   "use with a tap in the middle stays signed in; 16 quiet "
+                   "minutes signs out with an explanation and clears the "
+                   "saved sign-in; reopening within 15 minutes is still "
+                   "signed in; reopening after 20 is not",
+                   "API test, passed: a parent sign-in works at 11.9 hours "
+                   "and is refused at 12.1; sign-ins from before this change "
+                   "are refused once (parents sign in again)",
+                   "NOT checked: a phone that sleeps with the Parent Zone "
+                   "open — it should sign out when the screen comes back, "
+                   "but that's worth trying once"]},
             {"q": "How to test changes locally",
              "a": ["Engine/API tests with AI and network mocked — never call "
                    "MiniMax from dev",
