@@ -201,6 +201,8 @@ The frontend reads `VITE_API_URL` (defaults to `http://localhost:8000`).
 | `GET /api/v1/reports` / `DELETE /api/v1/reports` | parent view: their family's flagged questions, challenge wins, lockouts |
 | `GET /api/v1/activity?days=14` | parent view: sign-ins, what happened, sign-outs |
 | `POST /api/v1/families/login` | `{code, password}` → parent token for that family's Parent Zone |
+| `POST /api/v1/families/google-login` | `{credential}` → parent token, for a Google account connected to a family's Parent Zone |
+| `POST /api/v1/family/google` · `/google/remove` | connect / disconnect a parent's Google account (from inside the Parent Zone) |
 | `GET /api/v1/family` | the family in view (code, players); for the developer also the list of all families |
 | `POST /api/v1/family/code` · `/password` · `/name` | rotate the family code, change the parent password, rename the family |
 | `GET /api/v1/connections` | parent view: every other family by name + status, kids' requests, the invite info |

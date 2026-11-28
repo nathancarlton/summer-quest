@@ -110,6 +110,25 @@ GUIDE = [
                   "nobody and nobody sees them — not each other either. Once "
                   "signed out, only Google sign-in gets them back in, so don't "
                   "leave them there long. Place them later with “Move to…”."},
+            {"q": "…sign in to the Parent Zone without typing passwords?",
+             "a": ["Sign in once the usual way (family code + parent password, "
+                   "or the developer key with a family selected). On the "
+                   "Family tab, under “Sign in with Google”, tap the Google "
+                   "button and pick your account.",
+                   "From then on, the Parent Zone sign-in screen's Google "
+                   "button opens your family in one tap — no family code, no "
+                   "parent password, on any device.",
+                   "Each grown-up connects their own account (up to six per "
+                   "family). One Google account opens one family's Parent "
+                   "Zone.",
+                   "The parent password is kept as the way back in if Google "
+                   "access is ever lost; you just never need to type it.",
+                   "This is separate from a PLAYER's Google link. Connecting "
+                   "a kid's Google account to their player does not open the "
+                   "Parent Zone. The same grown-up account can be both a "
+                   "parent sign-in and that grown-up's own player login.",
+                   "The developer view still needs the developer key — on "
+                   "purpose; it opens every family."]},
             {"q": "…help a parent who forgot the parent password?",
              "a": "Open their family → Parent password → “Generate a one-time "
                   "password instead”. Send it to them; they change it after "
@@ -629,6 +648,19 @@ GUIDE = [
                    "photo picker on a real phone (iPhone HEIC photos "
                    "especially); a real call between two connected families; "
                    "how the FAQ and emails read to an actual parent"]},
+            {"q": "Parent sign-in with Google (2026-11-28) — what was checked",
+             "a": ["API test with a stand-in for Google, passed: an "
+                   "unconnected account gets nothing; connecting needs a "
+                   "parent session (not a kid's); one tap then opens that "
+                   "family only and is never the developer; a kid's Google "
+                   "link never opens the Parent Zone; one account can't open "
+                   "two families; removing an account ends its open session; "
+                   "the password still works; parents' emails never appear "
+                   "on the login roster",
+                   "NOT tested: the real Google button on the Parent Zone "
+                   "screens — it only renders with your live Google client "
+                   "ID. Try it yourself: connect on the Family tab, exit, "
+                   "then sign in with Google"]},
             {"q": "How to test changes locally",
              "a": ["Engine/API tests with AI and network mocked — never call "
                    "MiniMax from dev",

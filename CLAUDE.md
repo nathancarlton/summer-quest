@@ -120,7 +120,11 @@ Not commitments; a place so good ideas stop living in chat scrollback.
   parent password → parent token), `None` for the developer (`SYNC_TOKEN`).
   Never widen that gate, keep new parent-only data behind it, and always
   pass the scope into whatever the handler reads. Creating families and
-  moving players is developer-only (`_require_developer`).
+  moving players is developer-only (`_require_developer`). A parent can
+  also get their token by Google (`/families/google-login`) once their
+  account is connected from INSIDE the Parent Zone — that link is separate
+  from a player's Google link, which must never open the Parent Zone. The
+  developer key is never replaceable by Google.
 - **The developer's Guide tab** (Parent Zone → 📘 Guide) is
   `backend/app/guide.py`: how-tos, FAQ, testing notes. When behaviour the
   dev or a parent would notice changes, update it in the same commit — and

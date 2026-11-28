@@ -41,6 +41,14 @@ What's new for players and parents, newest first. Summer Quest is a daily
   works, and what keeps kids safe. Look for "Parents' FAQ" at the bottom of
   the sign-in screen.
 
+### Easier sign-in
+
+- **Parents: one tap with Google.** Connect your Google account on the Family
+  tab of the Parent Zone, and from then on it opens with "Sign in with
+  Google" — no family code, no password. Each grown-up can connect their own.
+- **Players with Google connected** now see the Google button on the password
+  screen too, so there's no need to type the secret password.
+
 ### Typing Practice
 
 - **Learn to type with both hands.** Nine short lessons, starting with the

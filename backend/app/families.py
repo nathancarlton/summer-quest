@@ -237,6 +237,58 @@ def reset_parent_password(fam):
     return password
 
 
+# ─── Parent sign-in with Google ──────────────────────────────────────────────
+# A parent who has signed in once with the family code + parent password can
+# connect their Google account; after that, one tap opens their Parent Zone —
+# no code, no password. Several parents can each connect their own account.
+# The parent password stays as the way back in if Google access is lost.
+# (Separate from a PLAYER's Google link: connecting a kid's account to their
+# player never opens the Parent Zone.)
+
+PARENT_GOOGLE_MAX = 6
+
+
+def _pgoogle_key(sub):
+    return f"pgoogle:{sub}"
+
+
+def family_for_parent_google(sub):
+    """The family this Google account opens the Parent Zone of, or None. The
+    index is checked against the family record, so a removed account never
+    gets in."""
+    fam = get(storage.get_json(_pgoogle_key(sub)))
+    if fam is None or not any(g["sub"] == sub for g in fam.get("parent_google", [])):
+        return None
+    return fam
+
+
+def link_parent_google(fam, ident):
+    sub = ident["sub"]
+    other = family_for_parent_google(sub)
+    if other and other["id"] != fam["id"]:
+        raise ValueError("that Google account already opens another family's Parent Zone")
+    linked = fam.setdefault("parent_google", [])
+    if not any(g["sub"] == sub for g in linked):
+        if len(linked) >= PARENT_GOOGLE_MAX:
+            raise ValueError("that's the most Google accounts one family can connect")
+        linked.append({"sub": sub, "email": ident.get("email", "")})
+    _save(fam)
+    storage.set_json(_pgoogle_key(sub), fam["id"])
+    return fam
+
+
+def unlink_parent_google(fam, sub):
+    """Remove a parent's Google account. Signs every parent device out, so a
+    removed account's open session ends too."""
+    before = fam.get("parent_google", [])
+    fam["parent_google"] = [g for g in before if g["sub"] != sub]
+    if len(fam["parent_google"]) != len(before):
+        fam["parent_gen"] = fam.get("parent_gen", 0) + 1
+        storage.store.delete(_pgoogle_key(sub))
+    _save(fam)
+    return fam
+
+
 def check_parent_password(fam, password):
     return bool(fam.get("parent_hash")) and \
         security.verify_secret(password, fam["parent_hash"])

@@ -366,7 +366,7 @@ export default function App() {
       />
     )
   if (screen === 'login')
-    return <Login player={pending} onSuccess={onAuthed} onBack={switchPlayer} />
+    return <Login player={pending} onSuccess={onAuthed} onGoogle={signInWithGoogle} onBack={switchPlayer} />
   if (screen === 'createSecret')
     return <CreateSecret player={pending} onSuccess={onAuthed} onBack={switchPlayer} />
   if (screen === 'quest')

@@ -784,10 +784,32 @@ def parent_login(body: ParentLogin, request: Request):
             "family": families.public(fam)}
 
 
+class ParentGoogle(BaseModel):
+    credential: str = Field(min_length=20, max_length=4096)
+
+
+@app.post("/api/v1/families/google-login",
+          dependencies=[Depends(security.rate_limit("google", 30, 3600))])
+def parent_google_login(body: ParentGoogle):
+    """A parent opens their Parent Zone with Google — no family code, no
+    parent password — once their account has been connected from inside the
+    Parent Zone. An account connected only to a PLAYER gets nothing here."""
+    ident = security.verify_google_credential(body.credential)
+    fam = families.family_for_parent_google(ident["sub"])
+    if fam is None:
+        raise HTTPException(
+            404, "That Google account isn't connected to a Parent Zone yet")
+    return {"token": families.issue_parent_token(fam),
+            "family": families.public(fam)}
+
+
 def _family_payload(fam):
     return {
         **families.public(fam),
         "has_parent_password": bool(fam.get("parent_hash")),
+        # Google accounts that open this Parent Zone (email shown; `sub` is
+        # only the handle for removing one).
+        "parent_google": fam.get("parent_google", []),
         "parent_email": fam.get("parent_email", ""),
         "players": _roster(fam["id"]),
     }
@@ -950,6 +972,35 @@ def connections_dismiss_ask(body: AskDismiss, authorization: str = Header(defaul
     fam = _scoped_family(authorization, family)
     connections.dismiss_ask(fam["id"], body.id)
     return _connections_payload(fam)
+
+
+@app.post("/api/v1/family/google",
+          dependencies=[Depends(security.rate_limit("google", 30, 3600))])
+def family_link_google(body: ParentGoogle, authorization: str = Header(default=""),
+                       family: str = ""):
+    """Connect a Google account as a parent sign-in. Only from inside the
+    Parent Zone — so it takes the parent password (or the developer) once."""
+    fam = _scoped_family(authorization, family)
+    ident = security.verify_google_credential(body.credential)
+    try:
+        families.link_parent_google(fam, ident)
+    except ValueError as e:
+        raise HTTPException(409, str(e))
+    return _family_payload(fam)
+
+
+class ParentGoogleRemove(BaseModel):
+    sub: str = Field(min_length=1, max_length=64)
+
+
+@app.post("/api/v1/family/google/remove")
+def family_unlink_google(body: ParentGoogleRemove,
+                         authorization: str = Header(default=""), family: str = ""):
+    """Disconnect a parent's Google account. Every parent device is signed
+    out, so this one gets a fresh token back (for a parent)."""
+    fam = _scoped_family(authorization, family)
+    families.unlink_parent_google(fam, body.sub)
+    return {"token": families.issue_parent_token(fam), "family": _family_payload(fam)}
 
 
 class ParentEmail(BaseModel):

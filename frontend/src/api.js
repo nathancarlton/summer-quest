@@ -187,6 +187,12 @@ const post = (body) => ({ method: 'POST', ...(body ? { body: JSON.stringify(body
 export const admin = {
   parentLogin: (code, password) =>
     req('/api/v1/families/login', post({ code, password })),
+  // One tap for a parent whose Google account is connected on the Family tab.
+  parentGoogleLogin: (credential) => req('/api/v1/families/google-login', post({ credential })),
+  linkParentGoogle: (key, fam, credential) =>
+    adminReq('/api/v1/family/google', key, fam, post({ credential })),
+  unlinkParentGoogle: (key, fam, sub) =>
+    adminReq('/api/v1/family/google/remove', key, fam, post({ sub })),
   info: (key, fam) => adminReq('/api/v1/family', key, fam),
   reports: (key, fam) => adminReq('/api/v1/reports', key, fam),
   activity: (key, fam, days = 14) => adminReq(`/api/v1/activity?days=${days}`, key, fam),

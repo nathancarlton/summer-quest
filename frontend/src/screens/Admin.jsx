@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { admin, getFamilyCode } from '../api.js'
 import FamilyPhoto, { PhotoUploader } from '../FamilyPhoto.jsx'
+import GoogleButton, { googleEnabled } from '../GoogleButton.jsx'
 import Connections from './Connections.jsx'
 
 // ─── Activity view ───────────────────────────────────────────────────────
@@ -736,6 +737,40 @@ function FamilyPanel({ adminKey, info, onChanged, onNewKey, onPick }) {
         ))}
       </div>
 
+      <div className="card">
+        <div className="label">🔗 Sign in with Google</div>
+        <p className="muted">
+          Connect your Google account and the Parent Zone opens with one tap —
+          no family code, no password. Each grown-up can connect their own.
+          Your parent password still works, as a way back in.
+        </p>
+        {(fam.parent_google || []).map((g) => (
+          <div key={g.sub} className="ask-row">
+            <span>✅ {g.email || 'Google account'}</span>
+            <ConfirmButton
+              label="Disconnect"
+              onConfirm={async () => {
+                const r = await admin.unlinkParentGoogle(adminKey, fam.id, g.sub)
+                if (info.developer) onChanged()
+                else onNewKey(r.token) // other parent devices were signed out
+              }}
+            />
+          </div>
+        ))}
+        {googleEnabled() ? (
+          <GoogleButton
+            text="continue_with"
+            onCredential={(credential) => run(async () => {
+              await admin.linkParentGoogle(adminKey, fam.id, credential)
+              setNote('✅ Google account connected. Next time, just tap “Sign in with Google”.')
+              onChanged()
+            })}
+          />
+        ) : (
+          <p className="muted">Google sign-in isn't switched on for this game yet.</p>
+        )}
+      </div>
+
       <form className="card" onSubmit={changePassword}>
         <div className="label">🔐 Parent password</div>
         {!fam.has_parent_password && (
@@ -837,6 +872,23 @@ export default function Admin({ onBack }) {
       .finally(() => setChecking(false))
   }, [])
 
+  // Parent sign-in with Google: no family code, no parent password — for an
+  // account already connected from the Family tab.
+  const googleSignIn = async (credential) => {
+    setBusy(true)
+    setError('')
+    try {
+      await open((await admin.parentGoogleLogin(credential)).token)
+    } catch (err) {
+      setError(
+        err.status === 404
+          ? "That Google account isn't connected to a Parent Zone yet. Sign in once with your family code and parent password, then connect it on the Family tab."
+          : err.message,
+      )
+    }
+    setBusy(false)
+  }
+
   const signIn = async (e) => {
     e.preventDefault()
     setBusy(true)
@@ -913,8 +965,20 @@ export default function Admin({ onBack }) {
             <>
               <p className="muted">
                 For grown-ups: see what your kids have been up to, read
-                their mail, and reset forgotten passwords.
+                their messages, and reset forgotten passwords.
               </p>
+              {googleEnabled() && (
+                <>
+                  <GoogleButton onCredential={googleSignIn} />
+                  <p className="muted">
+                    One tap, once you've connected your Google account on the
+                    Family tab.
+                  </p>
+                  <div className="or-row">
+                    <span>or use your family code</span>
+                  </div>
+                </>
+              )}
               <label>
                 Family code
                 <input

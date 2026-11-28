@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { api } from '../api.js'
+import GoogleButton, { googleEnabled } from '../GoogleButton.jsx'
 
 // Password gate for a player who has a secret set. Shows their hint on
 // demand (and automatically after a miss), with a "forgot" escape hatch
 // that notifies the game developers instead of leaving them stuck.
-export default function Login({ player, onSuccess, onBack }) {
+export default function Login({ player, onSuccess, onGoogle, onBack }) {
   const [secret, setSecret] = useState('')
   const [hint, setHint] = useState(null) // null = not fetched yet
   const [error, setError] = useState('')
@@ -52,6 +53,16 @@ export default function Login({ player, onSuccess, onBack }) {
       <h1 className="logo">🗺️ Summer Quest</h1>
       <form className="card" onSubmit={submit}>
         <h2>Hi {player.name}! 🔐</h2>
+        {player.has_google && googleEnabled() && onGoogle && (
+          <>
+            {/* A connected Google account is all they need — the password
+                below is only the other way in. */}
+            <GoogleButton onCredential={onGoogle} />
+            <div className="or-row">
+              <span>or use your secret password</span>
+            </div>
+          </>
+        )}
         <p className="muted">Enter your secret password to continue.</p>
         <label>
           Secret password
