@@ -77,7 +77,7 @@ UNITS = [
                              "Play all of it faster, keeping the notes the same",
                              "Play it backward, from the last note to the first",
                              "Give the tune to a different instrument"],
-                 "explanation": "To transpose is to move the whole piece up or down in pitch — often into a new key. Every note shifts by the same amount, so the tune keeps its shape."},
+                 "explanation": "To transpose is to move the whole piece up or down in pitch — often into a new key. Every note moves, and the tune keeps its shape."},
                 {"id": "music-008", "term": "Duration",
                  "question": "In music, what does duration mean?",
                  "options": ["How long a note lasts",
@@ -95,7 +95,7 @@ UNITS = [
                              "It was harmonized — given chords to play underneath it",
                              "It was lengthened — every note given a longer duration",
                              "It was repeated — played again with nothing changed"],
-                 "explanation": "The tune was transposed. Transposition means moving every note of a piece to a new set of pitches, all by the same distance, so the tune keeps its shape. Here each note moved up one octave — a C is still a C, just a higher one — so it's the same tune, only higher."},
+                 "explanation": "The tune was transposed. Transposition means moving every note of a piece to a new set of pitches, so the tune keeps its shape. Here each note moved up one octave — a C is still a C, just a higher one — so it's the same tune, only higher."},
             ],
             # ── Set 3: how a whole piece works on a listener ─────────────────
             [
