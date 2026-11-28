@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { api, setToken } from './api.js'
+import { api, getFamilyCode, setFamilyCode, setToken } from './api.js'
+import FamilyGate from './screens/FamilyGate.jsx'
 import PickPlayer from './screens/PickPlayer.jsx'
 import Onboarding from './screens/Onboarding.jsx'
 import Login from './screens/Login.jsx'
@@ -20,7 +21,8 @@ import Reader from './screens/Reader.jsx'
 
 const STORED_ID = 'sq_player_id'
 
-// Screens: loading -> pick -> login|createSecret -> home -> quest -> summary
+// Screens: loading -> family (first visit on this device: enter the family
+//          code) -> pick -> login|createSecret -> home -> quest -> summary
 //          pick -> onboard (new player, includes secret creation) -> home
 //          pick -(Google)-> home, or -> linkGoogle -> home | onboard -> home
 export default function App() {
@@ -30,6 +32,7 @@ export default function App() {
   const [googleIdent, setGoogleIdent] = useState(null) // {credential, email, name} not yet linked
   const [pickNotice, setPickNotice] = useState('')
   const [roster, setRoster] = useState([])
+  const [family, setFamily] = useState(null) // {id, name, code} this device belongs to
   const [quest, setQuest] = useState(null)
   const [summary, setSummary] = useState(null)
   const [active, setActive] = useState(null) // unfinished session info
@@ -48,6 +51,15 @@ export default function App() {
     api.active(p.id).then(setActive).catch(() => setActive({ active: false }))
   }
 
+  // Every player payload names its family; keeping the code fresh here means
+  // the picker still works after sign-out, even if a parent rotated the code.
+  const rememberFamily = (p) => {
+    if (p?.family?.code) {
+      setFamilyCode(p.family.code)
+      setFamily(p.family)
+    }
+  }
+
   useEffect(() => {
     const boot = async () => {
       const savedId = localStorage.getItem(STORED_ID)
@@ -55,6 +67,7 @@ export default function App() {
         try {
           const p = await api.getPlayer(savedId) // sends the stored token
           setPlayer(p)
+          rememberFamily(p)
           refreshActive(p)
           setScreen('home')
           return
@@ -72,10 +85,52 @@ export default function App() {
     })
   }, [])
 
+  // The login roster belongs to ONE family, unlocked by the family code this
+  // device remembers. No code yet (or a parent changed it) -> ask for it.
+  // Returns the roster, or null when it sent the device to the family gate.
   const showPicker = async () => {
-    const players = await api.listPlayers()
-    setRoster(players)
-    setScreen(players.length ? 'pick' : 'onboard')
+    const code = getFamilyCode()
+    if (!code) {
+      setScreen('family')
+      return null
+    }
+    let r
+    try {
+      r = await api.family(code)
+    } catch (e) {
+      if (e.status !== 404) throw e
+      setFamilyCode('')
+      setFamily(null)
+      setPickNotice('That family code stopped working — ask your grown-up for the new one.')
+      setScreen('family')
+      return null
+    }
+    setFamily(r.family)
+    setRoster(r.players)
+    setScreen(r.players.length ? 'pick' : 'onboard')
+    return r.players
+  }
+
+  // The family gate: a code was typed. Throws (for the form to show) when
+  // it's wrong. A Google sign-in that was waiting on a family continues.
+  const joinFamily = async (code) => {
+    const r = await api.family(code)
+    setFamilyCode(r.family.code)
+    setFamily(r.family)
+    setRoster(r.players)
+    setPickNotice('')
+    if (googleIdent)
+      setScreen(r.players.some((p) => !p.has_google) ? 'linkGoogle' : 'onboard')
+    else setScreen(r.players.length ? 'pick' : 'onboard')
+  }
+
+  const leaveFamily = () => {
+    setFamilyCode('')
+    setFamily(null)
+    setRoster([])
+    setGoogleIdent(null)
+    setPickNotice('')
+    setScreen('family')
   }
 
   const choosePlayer = (entry) => {
@@ -96,6 +151,7 @@ export default function App() {
     setToken(token)
     localStorage.setItem(STORED_ID, p.id)
     setPlayer(p)
+    rememberFamily(p)
     refreshActive(p)
     setPending(null)
     setGoogleIdent(null)
@@ -105,7 +161,7 @@ export default function App() {
 
   // auth: {secret, hint} or {google_credential}
   const createPlayer = async (name, prefs, auth) => {
-    const r = await api.createPlayer(name, prefs, auth)
+    const r = await api.createPlayer(name, prefs, auth, family?.code || getFamilyCode())
     onAuthed(r.token, r.player)
   }
 
@@ -127,11 +183,20 @@ export default function App() {
         return
       }
       setGoogleIdent({ credential, email: r.email, name: r.name })
+      if (!getFamilyCode()) {
+        // Signed in, but not connected to a player and this device has no
+        // family yet — the code tells us whose roster to offer.
+        setPickNotice(
+          `You're signed in with Google${r.email ? ` as ${r.email}` : ''}, but that account isn't connected to a player yet. Enter your family code to finish.`,
+        )
+        setScreen('family')
+        return
+      }
       const claimable = roster.some((p) => !p.has_google)
       setScreen(claimable ? 'linkGoogle' : 'onboard')
     } catch (e) {
       setPickNotice(e.message)
-      setScreen(roster.length ? 'pick' : 'onboard')
+      setScreen(!getFamilyCode() ? 'family' : roster.length ? 'pick' : 'onboard')
     }
   }
 
@@ -183,6 +248,7 @@ export default function App() {
     try {
       const p = await api.getPlayer(player.id) // refresh XP/badges
       setPlayer(p)
+      rememberFamily(p)
       refreshActive(p)
     } catch { /* keep the copy we have */ }
     setScreen('home')
@@ -231,9 +297,20 @@ export default function App() {
   }
   if (screen === 'admin')
     return <Admin onBack={switchPlayer} />
+  if (screen === 'family')
+    return (
+      <FamilyGate
+        notice={pickNotice}
+        onJoin={joinFamily}
+        onGoogle={signInWithGoogle}
+        onAdmin={() => setScreen('admin')}
+      />
+    )
   if (screen === 'pick')
     return (
       <PickPlayer
+        family={family}
+        onLeaveFamily={leaveFamily}
         roster={roster}
         notice={pickNotice}
         onPick={choosePlayer}
@@ -246,10 +323,11 @@ export default function App() {
     return (
       <Onboarding
         google={googleIdent}
+        family={family}
         notice={pickNotice}
         onCreate={createPlayer}
         onGoogle={signInWithGoogle}
-        onBack={roster.length ? backToPicker : null}
+        onBack={roster.length ? backToPicker : leaveFamily}
       />
     )
   if (screen === 'linkGoogle')

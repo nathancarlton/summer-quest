@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { admin } from '../api.js'
+import { admin, getFamilyCode } from '../api.js'
 
 // ─── Activity view ───────────────────────────────────────────────────────
 // Timestamps are stored UTC and rendered in the parent's local time.
@@ -106,18 +106,19 @@ function Session({ s }) {
 
 // Every Family Mail conversation, newest first — a kids' app, so the parent
 // can read what's being said.
-function MailView({ adminKey }) {
+function MailView({ adminKey, fam }) {
   const [threads, setThreads] = useState(null)
   const [error, setError] = useState('')
 
   useEffect(() => {
     let live = true
+    setThreads(null)
     admin
-      .mail(adminKey)
+      .mail(adminKey, fam)
       .then((d) => live && setThreads(d))
       .catch((e) => live && setError(e.message))
     return () => { live = false }
-  }, [adminKey])
+  }, [adminKey, fam])
 
   if (error) return <p className="error">{error}</p>
   if (!threads) return <div className="card"><p className="muted">Loading mail…</p></div>
@@ -145,7 +146,7 @@ function MailView({ adminKey }) {
   )
 }
 
-function Activity({ adminKey }) {
+function Activity({ adminKey, fam }) {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [days, setDays] = useState(14)
@@ -154,11 +155,11 @@ function Activity({ adminKey }) {
     let live = true
     setData(null)
     admin
-      .activity(adminKey, days)
+      .activity(adminKey, fam, days)
       .then((d) => live && setData(d))
       .catch((e) => live && setError(e.message))
     return () => { live = false }
-  }, [adminKey, days])
+  }, [adminKey, fam, days])
 
   if (error) return <p className="error">{error}</p>
   if (!data) return <div className="card"><p className="muted">Loading activity…</p></div>
@@ -250,12 +251,12 @@ const TYPE_META = {
 
 // Reported/overturned questions are auto-blocked for everyone; this puts
 // one back after the parent decides it was fine after all.
-function RestoreButton({ qid, adminKey }) {
+function RestoreButton({ qid, adminKey, fam }) {
   const [state, setState] = useState('idle')
   const restore = async () => {
     setState('busy')
     try {
-      await admin.unblock(qid, adminKey)
+      await admin.unblock(qid, adminKey, fam)
       setState('done')
     } catch (e) {
       setState('idle')
@@ -271,7 +272,7 @@ function RestoreButton({ qid, adminKey }) {
   )
 }
 
-function Report({ r, adminKey, onReset }) {
+function Report({ r, adminKey, fam, onReset }) {
   const meta = TYPE_META[r.type] || { emoji: '📄', label: r.type, cls: '' }
   const [resetState, setResetState] = useState('idle') // idle -> confirm -> done
   const q = r.question
@@ -313,7 +314,7 @@ function Report({ r, adminKey, onReset }) {
       )}
       {r.note && <p className="rep-detail">{r.note}</p>}
       {q?.id && (r.type === 'manual' || r.type === 'challenge_won') && (
-        <RestoreButton qid={q.id} adminKey={adminKey} />
+        <RestoreButton qid={q.id} adminKey={adminKey} fam={fam} />
       )}
       {r.type === 'locked_out' && resetState !== 'done' && (
         <button className={`btn ${resetState === 'confirm' ? 'boss-btn' : ''}`} onClick={reset}>
@@ -331,33 +332,347 @@ function Report({ r, adminKey, onReset }) {
   )
 }
 
-// The Parent Zone: enter the admin key (the SYNC_TOKEN set on the backend)
-// to read developer reports and reset locked-out kids' passwords.
+// A button that asks "are you sure?" by making you click twice.
+function ConfirmButton({ label, confirmLabel, onConfirm, className = '' }) {
+  const [armed, setArmed] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const click = async () => {
+    if (!armed) {
+      setArmed(true)
+      return
+    }
+    setBusy(true)
+    try {
+      await onConfirm()
+    } catch (e) {
+      alert(e.message)
+    }
+    setBusy(false)
+    setArmed(false)
+  }
+  return (
+    <button
+      type="button"
+      className={`btn ${armed ? 'boss-btn' : ''} ${className}`}
+      onClick={click}
+      disabled={busy}
+    >
+      {armed ? confirmLabel || '⚠️ Click again to confirm' : label}
+    </button>
+  )
+}
+
+// A one-time parent password, shown exactly once (it's stored only hashed).
+function OneTimePassword({ familyName, code, password }) {
+  return (
+    <div className="hint-box">
+      <strong>Pass these to the grown-up for {familyName} — the password is shown only once:</strong>
+      <div className="family-code">{code}</div>
+      <div>Family code (kids type it once per device)</div>
+      <div className="family-code">{password}</div>
+      <div>Parent password (for the Parent Zone; they can change it there)</div>
+    </div>
+  )
+}
+
+function PlayerRow({ p, adminKey, developer, families, familyId, onMoved }) {
+  const [cleared, setCleared] = useState(false)
+  const move = async (fid) => {
+    if (!fid || fid === familyId) return
+    try {
+      await admin.movePlayer(adminKey, p.id, fid)
+      onMoved()
+    } catch (e) {
+      alert(`Move failed: ${e.message}`)
+    }
+  }
+  return (
+    <div className="family-player">
+      <span className="player-name">{p.name}</span>
+      <span className="player-meta">
+        {p.has_secret ? '🔐 password' : ''}
+        {p.has_secret && p.has_google ? ' · ' : ''}
+        {p.has_google ? 'Google' : ''}
+        {!p.has_secret && !p.has_google ? '✨ not set up yet' : ''}
+      </span>
+      {cleared ? (
+        <span className="bonus-done">✅ New password at next login</span>
+      ) : (
+        p.has_secret && (
+          <ConfirmButton
+            label="Reset password"
+            onConfirm={async () => {
+              await admin.resetSecret(p.id, adminKey)
+              setCleared(true)
+            }}
+          />
+        )
+      )}
+      {developer && families.length > 1 && (
+        <select value={familyId} onChange={(e) => move(e.target.value)} title="Move to another family">
+          {families.map((f) => (
+            <option key={f.id} value={f.id}>
+              {f.id === familyId ? 'Move to…' : `→ ${f.name}`}
+            </option>
+          ))}
+        </select>
+      )}
+    </div>
+  )
+}
+
+// The Family tab: the family code, who's in the family, and the parent
+// password. The developer also gets "invite a family" and can re-home players.
+function FamilyPanel({ adminKey, info, onChanged, onNewKey, onPick }) {
+  const fam = info.family
+  const [name, setName] = useState('')
+  const [invite, setInvite] = useState(null) // {familyName, code, password}
+  const [password, setPassword] = useState('')
+  const [note, setNote] = useState('')
+  const [error, setError] = useState('')
+
+  const run = async (fn) => {
+    setError('')
+    setNote('')
+    try {
+      await fn()
+    } catch (e) {
+      setError(e.message)
+    }
+  }
+
+  const createFamily = (e) => {
+    e.preventDefault()
+    if (!name.trim()) return
+    run(async () => {
+      const r = await admin.createFamily(adminKey, name.trim())
+      setInvite({ familyName: r.family.name, code: r.family.code, password: r.parent_password })
+      setName('')
+      onChanged()
+    })
+  }
+
+  const changePassword = (e) => {
+    e.preventDefault()
+    run(async () => {
+      const r = await admin.setParentPassword(adminKey, fam.id, password)
+      setPassword('')
+      setNote('✅ Parent password changed. Other devices were signed out of the Parent Zone.')
+      if (!info.developer) onNewKey(r.token) // our old token just died
+    })
+  }
+
+  if (!fam) {
+    // Developer, looking at all families.
+    return (
+      <div className="stack">
+        <div className="card">
+          <div className="label">👪 Families</div>
+          <table className="stats-table act-table">
+            <thead>
+              <tr><th>Family</th><th>Code</th><th>Players</th><th></th></tr>
+            </thead>
+            <tbody>
+              {info.families.map((f) => (
+                <tr key={f.id}>
+                  <td>{f.name}{f.home ? ' 🏠' : ''}</td>
+                  <td><code>{f.code}</code></td>
+                  <td>{f.players}</td>
+                  <td><button className="link" onClick={() => onPick(f.id)}>Open</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="muted">
+            🏠 is the home family: everyone who joined before families existed,
+            plus anything the CLI syncs.
+          </p>
+        </div>
+        <form className="card" onSubmit={createFamily}>
+          <div className="label">✉️ Invite a family</div>
+          <p className="muted">
+            Creates the family and gives you a family code plus a one-time
+            parent password to pass along. Only you can do this — every
+            family's kids use your AI credits.
+          </p>
+          <label>
+            Family name
+            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder="The Garcias" />
+          </label>
+          {error && <p className="error">{error}</p>}
+          <button className="btn primary" disabled={!name.trim()}>Create family</button>
+          {invite && <OneTimePassword {...invite} />}
+        </form>
+      </div>
+    )
+  }
+
+  return (
+    <div className="stack">
+      <div className="card">
+        <div className="label">🗝️ Family code</div>
+        <div className="family-code">{fam.code}</div>
+        <p className="muted">
+          Kids type this once on each device to find the players in {fam.name}.
+          Anyone with the code can see the players' names and add a new
+          player, so share it only with your family. Changing it locks out
+          every signed-out device until it has the new code; kids who are
+          signed in keep playing.
+        </p>
+        <ConfirmButton
+          label="🔄 Make a new code"
+          confirmLabel="⚠️ Click again — the old code stops working"
+          onConfirm={async () => {
+            await admin.rotateCode(adminKey, fam.id)
+            onChanged()
+          }}
+        />
+      </div>
+
+      <div className="card">
+        <div className="label">🧒 Players in {fam.name}</div>
+        {fam.players.length === 0 && (
+          <p className="muted">Nobody yet — enter the family code on a kid's device to add one.</p>
+        )}
+        {fam.players.map((p) => (
+          <PlayerRow
+            key={p.id}
+            p={p}
+            adminKey={adminKey}
+            developer={info.developer}
+            families={info.families || []}
+            familyId={fam.id}
+            onMoved={onChanged}
+          />
+        ))}
+      </div>
+
+      <form className="card" onSubmit={changePassword}>
+        <div className="label">🔐 Parent password</div>
+        {!fam.has_parent_password && (
+          <p className="hint-box">
+            This family has no parent password yet — only the developer key
+            opens its Parent Zone. Set one to let a parent in.
+          </p>
+        )}
+        <label>
+          New parent password (8+ characters)
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            minLength={8}
+            maxLength={128}
+            autoComplete="new-password"
+          />
+        </label>
+        <button className="btn" disabled={password.length < 8}>
+          {fam.has_parent_password ? 'Change parent password' : 'Set parent password'}
+        </button>
+        {info.developer && (
+          <ConfirmButton
+            label="Generate a one-time password instead"
+            onConfirm={() => run(async () => {
+              const r = await admin.resetParentPassword(adminKey, fam.id)
+              setInvite({ familyName: fam.name, code: fam.code, password: r.parent_password })
+              onChanged()
+            })}
+          />
+        )}
+        {invite && <OneTimePassword {...invite} />}
+        {note && <p className="bonus-done">{note}</p>}
+        {error && <p className="error">{error}</p>}
+      </form>
+
+      <form
+        className="card"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (!name.trim()) return
+          run(async () => {
+            await admin.renameFamily(adminKey, fam.id, name.trim())
+            setName('')
+            onChanged()
+          })
+        }}
+      >
+        <div className="label">✏️ Family name</div>
+        <div className="row">
+          <input
+            className="grow"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder={fam.name}
+            maxLength={40}
+          />
+          <button className="btn" disabled={!name.trim()}>Rename</button>
+        </div>
+      </form>
+    </div>
+  )
+}
+
+// The Parent Zone. A parent signs in with their family code + parent
+// password and sees their own family only. The developer signs in with the
+// backend's SYNC_TOKEN and can look at any family, or all of them at once.
 export default function Admin({ onBack }) {
   const [key, setKey] = useState(localStorage.getItem('sq_admin') || '')
-  const [authed, setAuthed] = useState(false)
+  const [info, setInfo] = useState(null) // {developer, family, families?} once signed in
+  const [fam, setFam] = useState('') // developer only: family id in view ('' = all)
+  const [devMode, setDevMode] = useState(false)
+  const [code, setCode] = useState(getFamilyCode())
+  const [password, setPassword] = useState('')
   const [tab, setTab] = useState('activity')
   const [reports, setReports] = useState([])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [checking, setChecking] = useState(Boolean(key))
   const [confirmClear, setConfirmClear] = useState(false)
 
-  const load = async (k = key) => {
+  const scope = info?.developer ? fam : ''
+
+  const open = async (k, f = '') => {
+    const i = await admin.info(k, f)
+    const list = await admin.reports(k, i.developer ? f : '')
+    setInfo(i)
+    setReports([...list].reverse()) // newest first
+    setKey(k)
+    localStorage.setItem('sq_admin', k)
+  }
+
+  // A saved parent token / developer key signs straight back in.
+  useEffect(() => {
+    if (!key) return
+    open(key)
+      .catch(() => localStorage.removeItem('sq_admin'))
+      .finally(() => setChecking(false))
+  }, [])
+
+  const signIn = async (e) => {
+    e.preventDefault()
     setBusy(true)
     setError('')
     try {
-      const list = await admin.reports(k)
-      setReports([...list].reverse()) // newest first
-      setAuthed(true)
-      localStorage.setItem('sq_admin', k)
-    } catch (e) {
+      if (devMode) await open(password)
+      else await open((await admin.parentLogin(code.trim(), password)).token)
+      setPassword('')
+    } catch (err) {
       setError(
-        e.status === 401
-          ? "That key doesn't match the server's SYNC_TOKEN."
-          : e.message,
+        err.status === 401
+          ? devMode
+            ? "That key doesn't match the server's SYNC_TOKEN."
+            : "That's not the parent password for this family."
+          : err.message,
       )
     }
     setBusy(false)
+  }
+
+  const refresh = (f = scope) => open(key, f).catch((e) => setError(e.message))
+
+  const pickFamily = (f) => {
+    setFam(f)
+    refresh(f)
   }
 
   const clearAll = async () => {
@@ -367,41 +682,91 @@ export default function Admin({ onBack }) {
     }
     setConfirmClear(false)
     try {
-      await admin.clear(key)
+      await admin.clear(key, scope)
       setReports([])
     } catch (e) {
       setError(e.message)
     }
   }
 
-  if (!authed) {
+  if (checking) {
+    return (
+      <div className="shell center">
+        <div className="spinner" />
+      </div>
+    )
+  }
+
+  if (!info) {
     return (
       <div className="shell center">
         <h1 className="logo">🔧 Parent Zone</h1>
-        <form
-          className="card"
-          onSubmit={(e) => {
-            e.preventDefault()
-            load()
-          }}
-        >
-          <p className="muted">
-            Enter your admin key — the <code>SYNC_TOKEN</code> you set on the
-            backend. (If you haven't set one yet, leave this blank; reports
-            and activity are open until you do.)
-          </p>
-          <label>
-            Admin key
-            <input
-              type="password"
-              value={key}
-              onChange={(e) => setKey(e.target.value)}
-              maxLength={128}
-            />
-          </label>
+        <form className="card" onSubmit={signIn}>
+          {devMode ? (
+            <>
+              <p className="muted">
+                Developer sign-in: the <code>SYNC_TOKEN</code> set on the
+                backend. It opens every family. (No token set yet? Leave
+                this blank.)
+              </p>
+              <label>
+                Developer key
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  maxLength={128}
+                  autoFocus
+                />
+              </label>
+            </>
+          ) : (
+            <>
+              <p className="muted">
+                For grown-ups: see what your kids have been up to, read
+                their mail, and reset forgotten passwords.
+              </p>
+              <label>
+                Family code
+                <input
+                  className="code-input"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.toUpperCase())}
+                  placeholder="OTTER-MAPLE-482"
+                  maxLength={40}
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                />
+              </label>
+              <label>
+                Parent password
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  maxLength={128}
+                  autoComplete="current-password"
+                />
+              </label>
+            </>
+          )}
           {error && <p className="error">{error}</p>}
-          <button className="btn primary big" disabled={busy}>
+          <button
+            className="btn primary big"
+            disabled={busy || (!devMode && (!code.trim() || !password))}
+          >
             {busy ? 'Checking…' : 'Open the Parent Zone'}
+          </button>
+          <button
+            type="button"
+            className="link"
+            onClick={() => {
+              setDevMode(!devMode)
+              setPassword('')
+              setError('')
+            }}
+          >
+            {devMode ? '← Parent sign-in' : "I'm the developer"}
           </button>
           <button type="button" className="btn ghost" onClick={onBack}>
             Back
@@ -411,14 +776,29 @@ export default function Admin({ onBack }) {
     )
   }
 
+  const viewing = info.family ? info.family.name : 'All families'
+
   return (
     <div className="shell">
       <div className="quest-top">
-        <span className="q-count">🔧 Parent Zone</span>
+        <span className="q-count">🔧 Parent Zone · {viewing}</span>
         {tab === 'reports' && (
-          <button className="link" onClick={() => load()}>↻ Refresh</button>
+          <button className="link" onClick={() => refresh()}>↻ Refresh</button>
         )}
       </div>
+      {info.developer && (
+        <label className="family-switch">
+          Viewing
+          <select value={fam} onChange={(e) => pickFamily(e.target.value)}>
+            <option value="">All families</option>
+            {info.families.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.name}{f.home ? ' 🏠' : ''} · {f.players} player{f.players === 1 ? '' : 's'}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <div className="row tab-row">
         <button
           className={`btn grow ${tab === 'activity' ? 'primary' : ''}`}
@@ -438,10 +818,26 @@ export default function Admin({ onBack }) {
         >
           ✉️ Mail
         </button>
+        <button
+          className={`btn grow ${tab === 'family' ? 'primary' : ''}`}
+          onClick={() => setTab('family')}
+        >
+          👪 {info.developer && !info.family ? 'Families' : 'Family'}
+        </button>
       </div>
       {error && <p className="error">{error}</p>}
-      {tab === 'activity' && <Activity adminKey={key} />}
-      {tab === 'mail' && <MailView adminKey={key} />}
+      {tab === 'activity' && <Activity adminKey={key} fam={scope} />}
+      {tab === 'mail' && <MailView adminKey={key} fam={scope} />}
+      {tab === 'family' && (
+        <FamilyPanel
+          key={info.family?.id || 'all'}
+          adminKey={key}
+          info={info}
+          onChanged={() => refresh()}
+          onNewKey={(k) => open(k).catch((e) => setError(e.message))}
+          onPick={pickFamily}
+        />
+      )}
       {tab === 'reports' && (reports.length === 0 ? (
         <div className="card">
           <p className="muted">
@@ -451,14 +847,16 @@ export default function Admin({ onBack }) {
       ) : (
         <div className="stack">
           {reports.map((r, i) => (
-            <Report key={i} r={r} adminKey={key} onReset={() => {}} />
+            <Report key={i} r={r} adminKey={key} fam={scope} onReset={() => {}} />
           ))}
         </div>
       ))}
       <div className="row">
         {tab === 'reports' && reports.length > 0 && (
           <button className={`btn grow ${confirmClear ? 'boss-btn' : ''}`} onClick={clearAll}>
-            {confirmClear ? '⚠️ Click again to clear ALL' : '🗑 Clear all reports'}
+            {confirmClear
+              ? '⚠️ Click again to clear ALL'
+              : `🗑 Clear ${info.family ? 'these' : "every family's"} reports`}
           </button>
         )}
         <button

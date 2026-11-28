@@ -8,11 +8,12 @@ const loginTag = (p) => {
   return '✨ set up'
 }
 
-export default function PickPlayer({ roster, notice, onPick, onNew, onGoogle, onAdmin }) {
+export default function PickPlayer({ family, roster, notice, onPick, onNew, onGoogle, onAdmin, onLeaveFamily }) {
   return (
     <div className="shell center">
       <h1 className="logo">🗺️ Summer Quest</h1>
       <div className="card">
+        {family?.name && <div className="label">👪 {family.name}</div>}
         <h2>Who's playing today?</h2>
         <div className="stack">
           {roster.map((p) => (
@@ -41,6 +42,9 @@ export default function PickPlayer({ roster, notice, onPick, onNew, onGoogle, on
       </div>
       <button className="link" onClick={onAdmin}>
         🔧 Parent zone
+      </button>
+      <button className="link" onClick={onLeaveFamily}>
+        Not your family? Use a different family code
       </button>
     </div>
   )

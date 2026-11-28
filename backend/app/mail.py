@@ -21,7 +21,7 @@ from datetime import datetime, timezone
 
 from quest import config, profile as profile_mod
 
-from . import storage
+from . import families, storage
 
 THREAD_MAX = 300   # messages kept per pair (oldest fall off)
 TEXT_MAX = 500     # characters per message
@@ -110,7 +110,7 @@ def inbox(player):
     pid = player["id"]
     s = get_summary(pid)
     rows = []
-    for o in engine.list_players():
+    for o in engine.list_players(families.family_of(player)):
         if o["id"] == pid:
             continue
         t = s["threads"].get(o["id"]) or {}
@@ -145,10 +145,11 @@ def conversation(player, other):
     }
 
 
-def all_threads(limit_per_thread=50):
-    """Parent view: every conversation, newest activity first."""
+def all_threads(family_id=None, limit_per_thread=50):
+    """Parent view: every conversation in one family (None = all families,
+    the developer view), newest activity first."""
     from . import engine
-    players = engine.list_players()
+    players = engine.list_players(family_id)
     names = {p["id"]: p.get("name", "") for p in players}
     out = []
     ids = sorted(names)

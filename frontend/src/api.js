@@ -12,6 +12,14 @@ export function setToken(t) {
   else localStorage.removeItem('sq_token')
 }
 
+// The family code this device belongs to — typed once, then remembered. It's
+// what unlocks the family's login roster (names only) on the picker screen.
+export const getFamilyCode = () => localStorage.getItem('sq_family') || ''
+export function setFamilyCode(code) {
+  if (code) localStorage.setItem('sq_family', code)
+  else localStorage.removeItem('sq_family')
+}
+
 async function req(path, opts = {}) {
   const res = await fetch(`${BASE}${path}`, {
     ...opts,
@@ -43,12 +51,13 @@ export const voiceWsUrl = () =>
 export const api = {
   aiStatus: (probe) => req(`/api/v1/ai/status${probe ? '?probe=true' : ''}`),
   leaderboard: () => req('/api/v1/leaderboard'),
-  listPlayers: () => req('/api/v1/players'),
+  // {family: {id, name, code}, players: [roster]} — 404 for an unknown code
+  family: (code) => req(`/api/v1/families/lookup?code=${encodeURIComponent(code)}`),
   // auth is {secret, hint} or {google_credential}
-  createPlayer: (name, prefs, auth) =>
+  createPlayer: (name, prefs, auth, familyCode) =>
     req('/api/v1/players', {
       method: 'POST',
-      body: JSON.stringify({ name, prefs, ...auth }),
+      body: JSON.stringify({ name, prefs, ...auth, family_code: familyCode }),
     }),
   googleSignIn: (credential) =>
     req('/api/v1/auth/google', {
@@ -126,24 +135,36 @@ export const api = {
     }),
 }
 
-// Parent Zone: authenticated with the backend's SYNC_TOKEN as the admin key.
+// Parent Zone. `key` is a parent token (from parentLogin) or the developer
+// key (the backend's SYNC_TOKEN). `fam` is a family id and only matters for
+// the developer, who can look at one family or — blank — all of them; a
+// parent is always pinned to their own family server-side.
 const adminHeaders = (key) => (key ? { Authorization: `Bearer ${key}` } : {})
+const scoped = (path, fam) =>
+  fam ? `${path}${path.includes('?') ? '&' : '?'}family=${encodeURIComponent(fam)}` : path
+const adminReq = (path, key, fam, opts = {}) =>
+  req(scoped(path, fam), { ...opts, headers: adminHeaders(key) })
+const post = (body) => ({ method: 'POST', ...(body ? { body: JSON.stringify(body) } : {}) })
 
 export const admin = {
-  reports: (key) => req('/api/v1/reports', { headers: adminHeaders(key) }),
-  activity: (key, days = 14) =>
-    req(`/api/v1/activity?days=${days}`, { headers: adminHeaders(key) }),
-  mail: (key) => req('/api/v1/mail', { headers: adminHeaders(key) }),
-  clear: (key) => req('/api/v1/reports', { method: 'DELETE', headers: adminHeaders(key) }),
-  resetSecret: (pid, key) =>
-    req(`/api/v1/players/${pid}/secret/reset`, {
-      method: 'POST',
-      headers: adminHeaders(key),
-    }),
-  unblock: (qid, key) =>
-    req('/api/v1/questions/unblock', {
-      method: 'POST',
-      headers: adminHeaders(key),
-      body: JSON.stringify({ id: qid }),
-    }),
+  parentLogin: (code, password) =>
+    req('/api/v1/families/login', post({ code, password })),
+  info: (key, fam) => adminReq('/api/v1/family', key, fam),
+  reports: (key, fam) => adminReq('/api/v1/reports', key, fam),
+  activity: (key, fam, days = 14) => adminReq(`/api/v1/activity?days=${days}`, key, fam),
+  mail: (key, fam) => adminReq('/api/v1/mail', key, fam),
+  clear: (key, fam) => adminReq('/api/v1/reports', key, fam, { method: 'DELETE' }),
+  resetSecret: (pid, key) => adminReq(`/api/v1/players/${pid}/secret/reset`, key, '', post()),
+  unblock: (qid, key, fam) => adminReq('/api/v1/questions/unblock', key, fam, post({ id: qid })),
+  // Family settings (a parent's own family; the developer names one)
+  renameFamily: (key, fam, name) => adminReq('/api/v1/family/name', key, fam, post({ name })),
+  rotateCode: (key, fam) => adminReq('/api/v1/family/code', key, fam, post()),
+  setParentPassword: (key, fam, password) =>
+    adminReq('/api/v1/family/password', key, fam, post({ password })),
+  // Developer only
+  createFamily: (key, name) => adminReq('/api/v1/families', key, '', post({ name })),
+  resetParentPassword: (key, fid) =>
+    adminReq(`/api/v1/families/${fid}/password/reset`, key, '', post()),
+  movePlayer: (key, pid, fid) =>
+    adminReq(`/api/v1/players/${pid}/family`, key, '', post({ family_id: fid })),
 }

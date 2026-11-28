@@ -7,7 +7,7 @@ import { SecretFields, secretProblems } from './CreateSecret.jsx'
 // plus choosing a secret password + hint, required for every new player
 // unless they arrived signed in with Google (`google` = {credential, email,
 // name}), in which case the Google account IS the login.
-export default function Onboarding({ google, notice, onCreate, onGoogle, onBack }) {
+export default function Onboarding({ google, family, notice, onCreate, onGoogle, onBack }) {
   const [name, setName] = useState(google?.name || '')
   const [animal, setAnimal] = useState('')
   const [food, setFood] = useState('')
@@ -49,7 +49,10 @@ export default function Onboarding({ google, notice, onCreate, onGoogle, onBack 
       <h1 className="logo">🗺️ Summer Quest</h1>
       <form className="card" onSubmit={submit}>
         <h2>Let's make your quest YOURS!</h2>
-        <p className="muted">Your adventures will star the things you love.</p>
+        <p className="muted">
+          {family?.name ? `You're joining ${family.name}. ` : ''}
+          Your adventures will star the things you love.
+        </p>
         {google && (
           <p className="hint-box">
             🔗 Signed in with Google{google.email ? ` as ${google.email}` : ''} — no

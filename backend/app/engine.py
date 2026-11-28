@@ -10,6 +10,7 @@ Answers never leave the server: the client gets sanitized questions and
 posts answers back one at a time for grading, so the browser can't peek.
 """
 import hashlib
+import json
 import math
 import random
 import re
@@ -19,7 +20,7 @@ from datetime import date, datetime, timedelta, timezone
 
 from quest import ai, bank, config, expeditions, profile as profile_mod
 
-from . import books, mail, security, storage
+from . import books, families, mail, security, storage
 
 POOL_TARGET = 2    # ready-made themed quest sessions to keep queued per player
 EXPOOL_TARGET = 2  # ready-made expeditions queued per player (brewed AFTER quests)
@@ -43,9 +44,10 @@ def save_player(p):
     storage.set_json(_player_key(p["id"]), p)
 
 
-def create_player(name, prefs):
+def create_player(name, prefs, family_id=None):
     p = profile_mod._default(name)
     p["prefs"] = prefs or {}
+    p["family_id"] = family_id or families.home_id()
     save_player(p)
     log_activity(p, "joined", {"name": name})
     # Start brewing AI questions immediately — by the time the kid finishes
@@ -54,20 +56,43 @@ def create_player(name, prefs):
     return p
 
 
-def list_players():
+def list_players(family_id=None):
+    """Players in one family, or — family_id=None — EVERY player across all
+    families. Anything a kid or a family's parent will see must pass a
+    family id; None is for the developer view and internal bookkeeping."""
     out = []
-    for key in storage.store.keys("player:"):
-        p = storage.get_json(key)
-        if p:
+    for _, raw in storage.store.items("player:"):
+        p = json.loads(raw)
+        if p and (family_id is None or families.family_of(p) == family_id):
             out.append(p)
     out.sort(key=lambda p: p.get("name", "").lower())
     return out
 
 
-def leaderboard():
-    """Family standings, ranked by XP. Ties break alphabetically."""
+def same_family(a, b):
+    return families.family_of(a) == families.family_of(b)
+
+
+def name_taken(name, family_id, except_pid=None):
+    """Names stay distinct within a family — the login roster shows names
+    only, so two Sams would be indistinguishable there."""
+    name = name.strip().lower()
+    return any(o["id"] != except_pid and o.get("name", "").strip().lower() == name
+               for o in list_players(family_id))
+
+
+def move_player(p, family_id):
+    """Developer tool: re-home a player (e.g. a friend's kid who joined
+    before families existed)."""
+    p["family_id"] = family_id
+    save_player(p)
+    return p
+
+
+def leaderboard(family_id):
+    """One family's standings, ranked by XP. Ties break alphabetically."""
     rows = []
-    for p in list_players():
+    for p in list_players(family_id):
         p = _normalize(p)
         num, title, _ = profile_mod.level_info(p["xp"])
         rows.append({
@@ -148,10 +173,9 @@ def rename_player(p, new_name):
     old = p.get("name", "")
     if name == old:
         return p
-    if name.lower() != old.lower():
-        for other in list_players():
-            if other["id"] != p["id"] and other.get("name", "").lower() == name.lower():
-                raise ValueError(f"{name} is already taken by another player")
+    if name.lower() != old.lower() and \
+            name_taken(name, families.family_of(p), except_pid=p["id"]):
+        raise ValueError(f"{name} is already taken by another player")
     p["name"] = name
     # Marks the web name as authoritative so a later CLI sync (whose profile
     # still carries the old name) can't silently rename them back.
@@ -174,6 +198,11 @@ def public_player(p):
     p.pop("auth_gen", None)
     p.pop("merge_offer", None)  # surfaces only via the quest-complete payload
     p["mail_unread"] = mail.unread_total(p["id"])  # one read; drives the 📬 badge
+    # The device remembers the family code so the login roster still works
+    # after signing out (and follows a rotated code). Cached in-process.
+    fam = families.get(families.family_of(p))
+    p["family"] = families.public(fam) if fam else None
+    p.pop("family_id", None)
     quest = active_quest(p)
     p["active_info"] = (
         {"active": True, "kind": quest.get("kind", "quest"),
@@ -951,7 +980,7 @@ def _standings_for(p):
     """Post-quest leaderboard context: this player's rank plus the XP gaps to
     the players just ahead and just behind — the raw material for the results
     screen's compare-and-contrast moment."""
-    rows = leaderboard()
+    rows = leaderboard(families.family_of(p))
     me = next((i for i, r in enumerate(rows) if r["id"] == p["id"]), None)
     if me is None:
         return None
@@ -1359,6 +1388,7 @@ def file_report(player, quest, index, rtype, note=""):
     reports.append({
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "type": rtype,  # challenge_won | manual
+        "family_id": families.family_of(player),
         "player_name": player.get("name"),
         "kind": quest.get("kind", "quest"),
         "question": q,
@@ -1375,6 +1405,7 @@ def file_simple_report(player, rtype, note=""):
     reports.append({
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "type": rtype,
+        "family_id": families.family_of(player),
         "player_name": player.get("name"),
         "player_id": player.get("id"),
         "note": str(note)[:300],
@@ -1382,12 +1413,32 @@ def file_simple_report(player, rtype, note=""):
     storage.set_json(REPORTS_KEY, reports[-MAX_REPORTS:])
 
 
-def get_reports():
-    return storage.get_json(REPORTS_KEY, [])
+def _report_family(r):
+    # Reports filed before families existed all came from the home family.
+    return r.get("family_id") or families.home_id()
 
 
-def clear_reports():
-    storage.store.delete(REPORTS_KEY)
+def get_reports(family_id=None):
+    """One family's reports; None = every family's (developer view)."""
+    reports = storage.get_json(REPORTS_KEY, [])
+    if family_id is None:
+        return reports
+    return [r for r in reports if _report_family(r) == family_id]
+
+
+def clear_reports(family_id=None):
+    if family_id is None:
+        storage.store.delete(REPORTS_KEY)
+        return
+    storage.set_json(REPORTS_KEY, [r for r in storage.get_json(REPORTS_KEY, [])
+                                   if _report_family(r) != family_id])
+
+
+def family_reported(family_id, qid):
+    """Did this family report (or win a challenge on) this question? A
+    parent may only restore questions their own family pulled."""
+    return any((r.get("question") or {}).get("id") == qid
+               for r in get_reports(family_id))
 
 
 def challenge_answer(quest, index, player=None):
@@ -1529,7 +1580,7 @@ def _minutes_between(a, b):
         return 0
 
 
-def activity_sessions(days=14):
+def activity_sessions(days=14, family_id=None):
     """The parent view's shape: one entry per sign-in, holding everything
     that happened before the sign-out (or before the trail went cold).
 
@@ -1540,7 +1591,7 @@ def activity_sessions(days=14):
     walk-away, and `end` is then the last thing they actually did."""
     cutoff = (datetime.now(timezone.utc) - timedelta(days=max(1, days))).isoformat()
     out, failed = [], []
-    for p in list_players():
+    for p in list_players(family_id):
         current = None
         for e in get_activity(p["id"]):
             if e.get("ts", "") < cutoff:
@@ -1582,12 +1633,12 @@ def activity_sessions(days=14):
     return out, failed
 
 
-def activity_overview(days=14):
+def activity_overview(days=14, family_id=None):
     """Sessions plus a per-player roll-up, so the parent view can lead with
     'who has been on lately' before the detail."""
-    sessions, failed = activity_sessions(days)
+    sessions, failed = activity_sessions(days, family_id)
     players = []
-    for p in list_players():
+    for p in list_players(family_id):
         mine = [s for s in sessions if s["player_id"] == p["id"]]
         players.append({
             "id": p["id"],
@@ -1630,7 +1681,7 @@ def ingest_cli_progress(profile, session_summary):
     existing = get_player(pid)
     if existing:
         for k in ("secret_hash", "secret_hint", "auth_gen", "active_quest",
-                  "google_sub", "google_email",
+                  "google_sub", "google_email", "family_id",
                   "sparks", "stickers", "expedition_wanted", "last_seen"):
             if k in existing and k not in profile:
                 profile[k] = existing[k]
@@ -1638,6 +1689,9 @@ def ingest_cli_progress(profile, session_summary):
         if existing.get("renamed_at"):
             profile["name"] = existing["name"]
             profile["renamed_at"] = existing["renamed_at"]
+    # The CLI is the developer's own machines: new profiles land in the
+    # home family (an existing player keeps theirs, preserved above).
+    profile.setdefault("family_id", families.home_id())
     save_player(_normalize(profile))
     if session_summary:
         append_history(pid, session_summary)

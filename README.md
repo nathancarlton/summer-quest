@@ -64,7 +64,7 @@ First run asks for the learner's name and creates their profile (one profile per
 | `MINIMAX_BASE_URL` | `https://api.minimax.io/v1` | OpenAI-compatible endpoint |
 | `MINIMAX_MODEL` | `MiniMax-M3` | Any MiniMax chat model |
 | `SYNC_URL` | blank | Backend base URL for CLI sync. Blank = sync disabled. |
-| `SYNC_TOKEN` | blank | Bearer token for the backend (also protects `GET /api/v1/reports`) |
+| `SYNC_TOKEN` | blank | The **developer key**: CLI sync, creating families, and a Parent Zone view across every family (see [Families](#families)) |
 | `GOOGLE_CLIENT_ID` | blank | Backend only: OAuth client ID that turns on "Sign in with Google" (see [Google sign-in](#google-sign-in-optional)) |
 | `QUESTIONS_PER_SESSION` | `10` | Session length |
 | `LA_RATIO` | `0.7` | Language arts share of each session |
@@ -94,6 +94,7 @@ backend/app/      # FastAPI backend (imports quest/ directly — no duplication)
                   # standings, profile merges
   voice.py        # Family Phone signaling (WebSocket switchboard for WebRTC)
   mail.py         # Family Mail: private notes between players + parent view
+  families.py     # families: codes, parent passwords, the home family
   storage.py      # SQLite locally, Postgres via DATABASE_URL in production
 frontend/         # React (Vite) app for Vercel
   src/screens/    # PickPlayer, LinkGoogle, Onboarding, Home, Quest, Summary, Stats,
@@ -157,6 +158,8 @@ The frontend reads `VITE_API_URL` (defaults to `http://localhost:8000`).
 | `GET /` | health check (`commit` field shows the deployed git SHA) |
 | `GET /api/v1/players` | roster for the "who's playing?" picker (names + has_secret only) |
 | `POST /api/v1/players` | create a profile (`{name, prefs, secret, hint}` or `{name, prefs, google_credential}`) → auth token |
+| `GET /api/v1/families/lookup?code=…` | the login roster for ONE family, unlocked by its family code (names + login methods only; wrong guesses are throttled) |
+| `POST /api/v1/players` | create a player in the family named by `family_code` (`{name, prefs, family_code}` + `{secret, hint}` or `{google_credential}`) |
 | `POST /api/v1/players/{id}/login` | `{secret}` → auth token (5 tries/min) |
 | `POST /api/v1/auth/google` | `{credential}` (Google ID token) → auth token if that Google account is linked to a player; otherwise `{linked: false, email, name}` |
 | `POST /api/v1/players/{id}/google` | `{credential, secret?}` link a Google account to an existing player (proof: player token or secret password) → auth token |
@@ -165,7 +168,7 @@ The frontend reads `VITE_API_URL` (defaults to `http://localhost:8000`).
 | `POST /api/v1/players/{id}/lockout` | "I forgot my password" → notifies the game developers |
 | `POST /api/v1/players/{id}/logout` | sign out: revokes this device's token, closes the session in the parent view |
 | `POST /api/v1/players/{id}/name` | change your display name (owner-only; names stay unique in the family) |
-| `POST /api/v1/players/{id}/secret/reset` | parent reset (Bearer `SYNC_TOKEN` when set) |
+| `POST /api/v1/players/{id}/secret/reset` | parent reset (parent token — own family only — or the developer key) |
 | `GET /api/v1/players/{id}` | profile + computed level/badges/active-session state |
 | `GET /api/v1/players/{id}/active` | is there an unfinished session? |
 | `GET /api/v1/players/{id}/history` | completed-session summaries |
@@ -181,12 +184,18 @@ The frontend reads `VITE_API_URL` (defaults to `http://localhost:8000`).
 | `GET /api/v1/players/{id}/mail` | Family Mail inbox: everyone in the family with unread counts + last snippet |
 | `GET /api/v1/players/{id}/mail/{other}` | one conversation, oldest first (opening it marks it read) |
 | `POST /api/v1/players/{id}/mail/{other}` | `{text}` send a note (≤500 chars; sender must be at `MAIL_MIN_LEVEL`+; 60/hour) |
-| `GET /api/v1/mail` | parent view: every conversation (requires `SYNC_TOKEN` when set) |
+| `GET /api/v1/mail` | parent view: every conversation in their family |
 | `WS /api/v1/voice/ws?token=…` | Family Phone signaling: roster presence + call/accept/decline/SDP relay (players at `VOICE_CHAT_MIN_LEVEL`+) |
-| `GET /api/v1/leaderboard` | all players ranked by XP |
+| `GET /api/v1/leaderboard` | the caller's family ranked by XP |
 | `GET /api/v1/ai/status` | is MiniMax working? `?probe=true` fires a live test call |
-| `GET /api/v1/reports` / `DELETE /api/v1/reports` | flagged questions + auto-filed challenge wins (requires `SYNC_TOKEN` when set) |
-| `GET /api/v1/activity?days=14` | parent view: sign-ins, what happened, sign-outs (requires `SYNC_TOKEN` when set) |
+| `GET /api/v1/reports` / `DELETE /api/v1/reports` | parent view: their family's flagged questions, challenge wins, lockouts |
+| `GET /api/v1/activity?days=14` | parent view: sign-ins, what happened, sign-outs |
+| `POST /api/v1/families/login` | `{code, password}` → parent token for that family's Parent Zone |
+| `GET /api/v1/family` | the family in view (code, players); for the developer also the list of all families |
+| `POST /api/v1/family/code` · `/password` · `/name` | rotate the family code, change the parent password, rename the family |
+| `POST /api/v1/families` | **developer only**: invite a family → its code + a one-time parent password |
+| `POST /api/v1/families/{id}/password/reset` | **developer only**: mint a new one-time parent password |
+| `POST /api/v1/players/{id}/family` | **developer only**: move a player to another family |
 | `POST /api/v1/progress` | the CLI's sync contract (Bearer `SYNC_TOKEN`) |
 
 Answers never reach the browser: grading happens on the server, so a curious kid can't peek in DevTools. Question generation works exactly like the CLI — instant serve from a per-player pre-generated pool (or the offline bank on first play), while a background thread brews the next themed session and audits anything not yet verified.
@@ -387,10 +396,16 @@ as right ones.
 
 ### The Parent Zone (admin)
 
-The "🔧 Parent zone" link on the player-picker screen opens the admin view.
-The admin key is the backend's `SYNC_TOKEN` — set it on the service
-(`export SYNC_TOKEN=... && bash scripts/deploy_render.sh`, or via the Render
-dashboard) and enter it once; it's remembered on that device. Two tabs:
+The "🔧 Parent zone" link on the family-code and player-picker screens opens
+the admin view. A parent signs in with their **family code + parent
+password** and sees their own family only; the developer signs in with the
+backend's `SYNC_TOKEN` ("I'm the developer") and can view any family or all
+of them. Either is remembered on that device. Tabs:
+
+**👪 Family** — the family code (with a "make a new code" button), the
+family's players with a reset-password button each, the parent password, and
+the family name. For the developer: the list of families, "invite a family",
+one-time parent passwords, and moving a player between families.
 
 **🕒 Activity** — who signed in when, what they did while they were on, and
 when they left, grouped into visits under day headings and shown in your
@@ -407,8 +422,32 @@ answer, which keeps the latency-critical answer path free of extra writes.
 they saw, overturned AI rulings, and locked-out password requests with a
 one-click reset button (the kid creates a new secret at next login).
 
-Until a `SYNC_TOKEN` is set, the Parent Zone is open — fine briefly, but set
-one before sharing the app around.
+Until a `SYNC_TOKEN` is set, the developer view is open to anyone — fine
+briefly on a new deploy, but set one before sharing the app around.
+
+### Families
+
+Several households can share one deployment without seeing each other.
+
+- Every player belongs to a **family**. The login roster, leaderboard, Family
+  Mail, Family Phone, and the Parent Zone all stop at the family boundary.
+- A device learns its family from the **family code** (e.g.
+  `OTTER-MAPLE-482`), typed once and remembered. The code shows that
+  family's player names and lets a new player join — so it's for the family
+  only. A parent can replace it from the Parent Zone; signed-out devices
+  then need the new one, signed-in kids keep playing.
+- Each family has its own **parent password** for the Parent Zone.
+- **Inviting a family** is developer-only (every family's kids spend your
+  MiniMax credits): Parent Zone → "I'm the developer" → 👪 Families →
+  *Invite a family*. You get a family code and a one-time parent password to
+  pass along.
+- The **home family** 🏠 holds every player from before families existed and
+  anything the CLI syncs. It starts with no parent password — set one from
+  its Family tab if you want a non-developer parent login for it.
+- **Deliberately global**: the shared question bank, cached books and chapter
+  quizzes, and the blocklist. A question one family reports is pulled for
+  everyone (replacements are generated continuously); a parent can restore
+  only questions their own family pulled.
 
 ### Point the CLI at the backend (optional)
 
@@ -425,9 +464,10 @@ Set in each machine's `.env`: `SYNC_URL=https://your-backend-url` and a matching
 This repo is public. A few things worth knowing if you're deploying your own copy:
 
 - **No secrets belong in this repo.** `.env`, `.env.local`, and `.vercel/` are gitignored; `.env.example` holds placeholder values only. Never commit a real API key, database password, or deploy token — if one leaks into git history, rotate it immediately (removing the file in a later commit does not remove it from history).
-- **`SYNC_TOKEN`** gates the CLI sync endpoint (`POST /api/v1/progress`), the reports endpoint (`GET`/`DELETE /api/v1/reports`), which contains question text and kids' answers, and the activity endpoint (`GET /api/v1/activity`), which contains their session history. It's optional for a small family deploy behind an obscure URL, but set it before sharing the app or the backend URL more broadly.
+- **`SYNC_TOKEN`** is the developer key: it gates the CLI sync endpoint (`POST /api/v1/progress`), creating families, and a Parent Zone view across every family (reports with question text and kids' answers, activity, mail). **Set it before inviting a second family** — while it's blank, that all-families view is open to anyone who finds the backend URL.
+- **Families** are isolated server-side: every player-to-player surface checks family membership, and each Parent Zone endpoint resolves the caller to a scope (their family, or everything for the developer) and filters by it. Parent passwords are PBKDF2-hashed; parent tokens are stored hashed and die when the password changes. Family-code guesses are limited to 10 wrong tries/hour per IP.
 - **`CORS_ORIGINS`** defaults to allowing any origin, which is convenient while standing things up but means any website could call your API from a visitor's browser. Set it to your actual Vercel URL for a real deploy.
-- **Player auth**: every player sets a secret password (+ a hint only they understand) and/or connects a Google account; logging in either way issues a bearer token (`X-Player-Token`) required on all player-scoped endpoints once the player has any login method. Passwords are stored PBKDF2-hashed; tokens are stored hashed and die when the secret changes. Google ID tokens are verified server-side against `GOOGLE_CLIENT_ID` (signature, audience, expiry) and only the account's stable id + email are kept; a Google account can be connected to exactly one player, and claiming an existing password-protected player via Google requires that player's secret. Players imported from the CLI have no login method yet and remain open until their first web login forces them to create one. A locked-out kid can notify the game developers from the login screen; a parent resets with `POST /api/v1/players/{id}/secret/reset` (gated by `SYNC_TOKEN` when set).
+- **Player auth**: every player sets a secret password (+ a hint only they understand) and/or connects a Google account; logging in either way issues a bearer token (`X-Player-Token`) required on all player-scoped endpoints once the player has any login method. Passwords are stored PBKDF2-hashed; tokens are stored hashed and die when the secret changes. Google ID tokens are verified server-side against `GOOGLE_CLIENT_ID` (signature, audience, expiry) and only the account's stable id + email are kept; a Google account can be connected to exactly one player, and claiming an existing password-protected player via Google requires that player's secret. Players imported from the CLI have no login method yet and remain open until their first web login forces them to create one. A locked-out kid can notify the game developers from the login screen; a parent resets it from the Parent Zone (their own family's players only).
 - **Rate limiting** (in-memory, per IP): 240 req/min globally, 5 login attempts/min per player, 5 new profiles/hour, and hourly caps on the endpoints that spend MiniMax credits (session starts, challenges, AI probes).
 - **The MiniMax key stays server-side** (never sent to the browser) and generation prompts explicitly forbid instructions for anything dangerous even when covering safety-adjacent Expedition topics (chemicals, venom) — see `quest/ai.py` and `quest/expeditions.py`.
 - **Deploy scripts and tokens:** `scripts/deploy_*.sh` take platform API tokens as environment variables, never as committed files. Treat a Render/Vercel/Supabase token as a password to that whole account — after using one to set up infrastructure, delete it from the platform's dashboard.

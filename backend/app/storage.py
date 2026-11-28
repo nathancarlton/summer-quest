@@ -13,6 +13,7 @@ Keys in use:
   history:{pid} -> list of completed-session summaries
   mail:{pid}    -> Family Mail summary (per-thread unread counts + snippets)
   thread:{a}:{b}-> Family Mail messages between two players (ids sorted)
+  family:{fid}  -> a family (name, code, parent password hash) — see families.py
 """
 import json
 import os
@@ -55,6 +56,14 @@ class SQLiteStore:
                 "SELECT key FROM kv WHERE key LIKE ?", (prefix + "%",)
             ).fetchall()
         return [r[0] for r in rows]
+
+    def items(self, prefix):
+        """Every (key, value) under a prefix in ONE query — rosters and
+        leaderboards read all players at once instead of one by one."""
+        with self._connect() as c:
+            return c.execute(
+                "SELECT key, value FROM kv WHERE key LIKE ?", (prefix + "%",)
+            ).fetchall()
 
 
 class PostgresStore:
@@ -105,6 +114,12 @@ class PostgresStore:
                 "SELECT key FROM kv WHERE key LIKE %s", (prefix + "%",)
             ).fetchall()
         return [r[0] for r in rows]
+
+    def items(self, prefix):
+        with self.pool.connection() as c:
+            return c.execute(
+                "SELECT key, value FROM kv WHERE key LIKE %s", (prefix + "%",)
+            ).fetchall()
 
 
 def _make_store():

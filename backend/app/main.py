@@ -7,7 +7,8 @@ Env vars (all optional):
   MINIMAX_API_KEY  server-side question generation + short-answer grading
   DATABASE_URL     Postgres for durable storage (else SQLite in data/)
   CORS_ORIGINS     comma-separated allowed origins (else "*")
-  SYNC_TOKEN       bearer token for CLI sync, reports, and password resets
+  SYNC_TOKEN       the DEVELOPER key: CLI sync, creating families, and a
+                   Parent Zone view across every family
   GOOGLE_CLIENT_ID OAuth client ID enabling "Sign in with Google"
 
 Auth model: players set a secret password (+ a hint only they understand)
@@ -18,7 +19,13 @@ yet (brand-new via CLI import, or pre-auth profiles) are accessible without
 a token — the web app forces secret creation (or a Google link) at login,
 which closes that door. Rate limits protect password guessing and the
 endpoints that spend MiniMax credits.
+
+Families (families.py): players belong to a family, and everything one
+player can see of another — roster, leaderboard, mail, phone — stops at
+that boundary. A device learns its family from the family code; a parent
+opens their own family's Parent Zone with the family code + parent password.
 """
+import hmac
 import os
 import time
 from typing import Optional
@@ -30,7 +37,7 @@ from pydantic import BaseModel, Field
 
 from quest import config
 
-from . import engine, mail, security, voice
+from . import engine, families, mail, security, voice
 
 app = FastAPI(title="Summer Quest API", version="1.1.0")
 app.include_router(voice.router)
@@ -98,9 +105,30 @@ def _authed_quest(qid, token):
     return quest, player
 
 
-def _any_valid_token(token):
-    if engine.player_for_token(token) is None:
+def _token_player(token):
+    p = engine.player_for_token(token)
+    if p is None:
         raise HTTPException(401, "login required")
+    return p
+
+
+def _family_member_or_404(pid, player):
+    """Another player addressed by `player` — must share their family. A
+    stranger's id answers exactly like one that doesn't exist."""
+    other = engine.get_player(pid)
+    if other is None or not engine.same_family(player, other):
+        raise HTTPException(404, "player not found")
+    return other
+
+
+def _family_by_code(code, request):
+    """Resolve a family code. Guesses are rate-limited per IP: the code
+    reveals a roster of kids' names and lets a new player join."""
+    fam = families.by_code(code)
+    if fam is None:
+        security.limiter.check(f"badcode:{security.client_ip(request)}", 10, 3600)
+        raise HTTPException(404, "No family has that code — check it and try again")
+    return fam
 
 
 # ─── Health + AI status ──────────────────────────────────────────────────────
@@ -124,7 +152,7 @@ def ai_status(probe: bool = False, request: Request = None,
     status dot. ?probe=true fires a real chat call, so it needs a login and
     is rate-limited — otherwise strangers could spend MiniMax credits."""
     if probe:
-        _any_valid_token(x_player_token)
+        _token_player(x_player_token)
         security.limiter.check(
             f"probe:{security.client_ip(request)}", 6, 3600
         )
@@ -133,16 +161,23 @@ def ai_status(probe: bool = False, request: Request = None,
 
 # ─── Players + login ─────────────────────────────────────────────────────────
 
-@app.get("/api/v1/players")
-def list_players():
-    """Roster for the login screen: names + which login methods exist. No
-    stats — this endpoint is pre-auth by necessity."""
+def _roster(family_id):
     return [
         {"id": p["id"], "name": p["name"],
          "has_secret": bool(p.get("secret_hash")),
          "has_google": bool(p.get("google_sub"))}
-        for p in engine.list_players()
+        for p in engine.list_players(family_id)
     ]
+
+
+@app.get("/api/v1/families/lookup",
+         dependencies=[Depends(security.rate_limit("lookup", 120, 3600))])
+def family_lookup(code: str, request: Request):
+    """Roster for the login screen: ONE family's names + which login methods
+    exist, unlocked by the family code. No stats — this endpoint is pre-auth
+    by necessity, which is exactly why it needs the code."""
+    fam = _family_by_code(code, request)
+    return {"family": families.public(fam), "players": _roster(fam["id"])}
 
 
 class PlayerCreate(BaseModel):
@@ -154,14 +189,20 @@ class PlayerCreate(BaseModel):
     hint: Optional[str] = Field(default=None, min_length=3, max_length=100)
     google_credential: Optional[str] = Field(default=None, min_length=20,
                                              max_length=4096)
+    # Which family the new player joins — there is no family-less player.
+    family_code: str = Field(min_length=1, max_length=40)
 
 
 @app.post("/api/v1/players", status_code=201,
           dependencies=[Depends(security.rate_limit("create", 5, 3600))])
-def create_player(body: PlayerCreate):
+def create_player(body: PlayerCreate, request: Request):
     """Brand-new players choose their secret password + hint up front, or
     arrive already signed in with Google (verified BEFORE the profile is
     created, so a bad token never leaves an orphan behind)."""
+    fam = _family_by_code(body.family_code, request)
+    name = " ".join(body.name.split())
+    if engine.name_taken(name, fam["id"]):
+        raise HTTPException(409, f"{name} is already taken — pick a different name")
     ident = None
     if body.google_credential:
         ident = security.verify_google_credential(body.google_credential)
@@ -170,7 +211,7 @@ def create_player(body: PlayerCreate):
                 409, "That Google account already has a player — sign in instead")
     elif not (body.secret and body.hint):
         raise HTTPException(422, "choose a secret password + hint, or sign in with Google")
-    p = engine.create_player(body.name.strip(), engine.clean_prefs(body.prefs))
+    p = engine.create_player(name, engine.clean_prefs(body.prefs), fam["id"])
     if ident:
         engine.link_google(p, ident)
     else:
@@ -338,9 +379,7 @@ def lockout(pid: str):
     p = _player_or_404(pid)
     engine.file_simple_report(
         p, "locked_out",
-        "This learner can't log in and asked for a password reset. "
-        f"Reset with: POST /api/v1/players/{p['id']}/secret/reset "
-        "(Bearer SYNC_TOKEN when set).",
+        "This learner can't log in and asked for a password reset.",
     )
     return {"ok": True,
             "message": "The game developers have been notified — ask your grown-up!"}
@@ -349,9 +388,13 @@ def lockout(pid: str):
 @app.post("/api/v1/players/{pid}/secret/reset")
 def reset_secret(pid: str, authorization: str = Header(default=""), token: str = ""):
     """Parent-side reset: clears the secret (and all tokens) so the kid
-    creates a new one at next login. Gated by SYNC_TOKEN when set."""
-    _require_reports_auth(authorization, token)
-    engine.clear_secret(_player_or_404(pid))
+    creates a new one at next login. A parent can only reset their own
+    family's players."""
+    scope = _require_reports_auth(authorization, token)
+    p = _player_or_404(pid)
+    if scope is not None and families.family_of(p) != scope:
+        raise HTTPException(404, "player not found")
+    engine.clear_secret(p)
     return {"ok": True}
 
 
@@ -380,8 +423,9 @@ def get_player(pid: str, x_player_token: str = Header(default="")):
 
 @app.get("/api/v1/leaderboard")
 def leaderboard(x_player_token: str = Header(default="")):
-    _any_valid_token(x_player_token)
-    return engine.leaderboard()
+    """The caller's own family, ranked."""
+    p = _token_player(x_player_token)
+    return engine.leaderboard(families.family_of(p))
 
 
 # Cross-device read per the README's original contract.
@@ -591,7 +635,7 @@ def mail_inbox(pid: str, x_player_token: str = Header(default="")):
 def mail_thread(pid: str, other: str, x_player_token: str = Header(default="")):
     """One conversation, oldest first. Opening it marks it read."""
     p = _authed_player(pid, x_player_token)
-    return mail.conversation(p, _player_or_404(other))
+    return mail.conversation(p, _family_member_or_404(other, p))
 
 
 class MailBody(BaseModel):
@@ -607,49 +651,223 @@ def mail_send(pid: str, other: str, body: MailBody,
         raise HTTPException(
             403, f"Sending mail unlocks at Level {config.MAIL_MIN_LEVEL} — keep questing!")
     try:
-        return {"message": mail.send(p, _player_or_404(other), body.text)}
+        return {"message": mail.send(p, _family_member_or_404(other, p), body.text)}
     except ValueError as e:
         raise HTTPException(409, str(e))
 
 
-# ─── Reports (parent view) ───────────────────────────────────────────────────
+# ─── Parent Zone ─────────────────────────────────────────────────────────────
 
-def _require_reports_auth(authorization: str, token: str):
-    """Reports contain question text + kids' answers; if SYNC_TOKEN is set,
-    require it (header or ?token=). Unset = open, fine for a family app."""
-    if config.SYNC_TOKEN and authorization != f"Bearer {config.SYNC_TOKEN}" \
-            and token != config.SYNC_TOKEN:
-        raise HTTPException(401, "reports require the sync token")
+def _bearer(authorization, token=""):
+    if authorization.startswith("Bearer "):
+        return authorization[7:]
+    return token or ""
+
+
+def _is_developer(key):
+    """The SYNC_TOKEN holder. Unset = open, as it always was: fine for local
+    dev and a brand-new deploy, and the README says to set it before sharing."""
+    if not config.SYNC_TOKEN:
+        return not key
+    return bool(key) and hmac.compare_digest(key.encode(), config.SYNC_TOKEN.encode())
+
+
+def _require_reports_auth(authorization: str, token: str = "", family: str = ""):
+    """THE gate for everything parent-only: reports (question text + kids'
+    answers), activity, mail, password resets. Returns the caller's SCOPE:
+
+      a family id  — a parent, signed in with their family's parent password.
+                     They see that family and nothing else, whatever `family`
+                     they ask for.
+      None         — the developer (SYNC_TOKEN): every family, or the one
+                     named by `family`.
+
+    Every handler behind this gate must pass the scope down to the data it
+    reads — returning unscoped data to a parent leaks other families' kids."""
+    key = _bearer(authorization, token)
+    if _is_developer(key):
+        if family:
+            if families.get(family) is None:
+                raise HTTPException(404, "family not found")
+            return family
+        return None
+    fam = families.family_for_parent_token(key)
+    if fam is None:
+        raise HTTPException(401, "parent login required")
+    return fam["id"]
+
+
+def _require_developer(authorization: str, token: str = ""):
+    if not _is_developer(_bearer(authorization, token)):
+        raise HTTPException(401, "developer key required")
+
+
+class ParentLogin(BaseModel):
+    code: str = Field(min_length=1, max_length=40)
+    password: str = Field(min_length=1, max_length=128)
+
+
+@app.post("/api/v1/families/login")
+def parent_login(body: ParentLogin, request: Request):
+    """A parent opens their family's Parent Zone: family code + parent
+    password -> a parent token (sent back as Authorization: Bearer)."""
+    ip = security.client_ip(request)
+    security.limiter.check(f"plogin:{ip}", 10, 300)
+    fam = _family_by_code(body.code, request)
+    security.limiter.check(f"plogin:{ip}:{fam['id']}", 5, 60)
+    if not families.check_parent_password(fam, body.password):
+        raise HTTPException(401, "wrong parent password")
+    return {"token": families.issue_parent_token(fam),
+            "family": families.public(fam)}
+
+
+def _family_payload(fam):
+    return {
+        **families.public(fam),
+        "has_parent_password": bool(fam.get("parent_hash")),
+        "players": _roster(fam["id"]),
+    }
+
+
+@app.get("/api/v1/family")
+def family_info(authorization: str = Header(default=""), family: str = ""):
+    """Who the caller is in the Parent Zone, and the family in view.
+    `developer` + `families` only appear for the developer key."""
+    scope = _require_reports_auth(authorization, "", family)
+    developer = _is_developer(_bearer(authorization))
+    out = {"developer": developer,
+           "family": _family_payload(families.get(scope)) if scope else None}
+    if developer:
+        families.home_id()  # make sure the home family exists before listing
+        counts = {}
+        for p in engine.list_players():
+            fid = families.family_of(p)
+            counts[fid] = counts.get(fid, 0) + 1
+        out["families"] = [
+            {**families.public(f), "players": counts.get(f["id"], 0),
+             "home": f["id"] == families.home_id(),
+             "has_parent_password": bool(f.get("parent_hash"))}
+            for f in families.all_families()
+        ]
+    return out
+
+
+def _scoped_family(authorization, family):
+    """The one family a settings change applies to (a parent's own; the
+    developer must name one)."""
+    scope = _require_reports_auth(authorization, "", family)
+    if scope is None:
+        raise HTTPException(422, "choose a family first")
+    return families.get(scope)
+
+
+class FamilyName(BaseModel):
+    name: str = Field(min_length=1, max_length=40)
+
+
+@app.post("/api/v1/family/name")
+def family_rename(body: FamilyName, authorization: str = Header(default=""),
+                  family: str = ""):
+    fam = _scoped_family(authorization, family)
+    try:
+        return _family_payload(families.rename(fam, body.name))
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+
+
+@app.post("/api/v1/family/code")
+def family_rotate_code(authorization: str = Header(default=""), family: str = ""):
+    """New family code. The old one dies at once: signed-out devices need
+    the new code; signed-in kids carry on and pick it up automatically."""
+    fam = _scoped_family(authorization, family)
+    return _family_payload(families.rotate_code(fam))
+
+
+class ParentPassword(BaseModel):
+    password: str = Field(min_length=8, max_length=128)
+
+
+@app.post("/api/v1/family/password")
+def family_set_password(body: ParentPassword,
+                        authorization: str = Header(default=""), family: str = ""):
+    """Change the parent password. Signs out every parent device, so a
+    fresh token comes back for this one."""
+    fam = _scoped_family(authorization, family)
+    families.set_parent_password(fam, body.password)
+    return {"token": families.issue_parent_token(fam)}
+
+
+@app.post("/api/v1/families", status_code=201)
+def family_create(body: FamilyName, authorization: str = Header(default="")):
+    """Developer only: invite a family. Returns its code and a one-time
+    parent password to hand over (the parent changes it after logging in)."""
+    _require_developer(authorization)
+    try:
+        fam, password = families.create(body.name)
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    return {"family": _family_payload(fam), "parent_password": password}
+
+
+@app.post("/api/v1/families/{fid}/password/reset")
+def family_reset_password(fid: str, authorization: str = Header(default="")):
+    """Developer only: a parent forgot their password (or the home family
+    never had one) — mint a new one-time password."""
+    _require_developer(authorization)
+    fam = families.get(fid)
+    if fam is None:
+        raise HTTPException(404, "family not found")
+    return {"parent_password": families.reset_parent_password(fam)}
+
+
+class MoveBody(BaseModel):
+    family_id: str = Field(min_length=1, max_length=40)
+
+
+@app.post("/api/v1/players/{pid}/family")
+def move_player(pid: str, body: MoveBody, authorization: str = Header(default="")):
+    """Developer only: re-home a player into another family."""
+    _require_developer(authorization)
+    p = _player_or_404(pid)
+    if families.get(body.family_id) is None:
+        raise HTTPException(404, "family not found")
+    if engine.name_taken(p.get("name", ""), body.family_id, except_pid=pid):
+        raise HTTPException(409, "that family already has a player with this name")
+    engine.move_player(p, body.family_id)
+    return {"ok": True}
 
 
 @app.get("/api/v1/reports")
-def list_reports(authorization: str = Header(default=""), token: str = ""):
-    """Parent view: open this URL in a browser to read flagged questions."""
-    _require_reports_auth(authorization, token)
-    return engine.get_reports()
+def list_reports(authorization: str = Header(default=""), token: str = "",
+                 family: str = ""):
+    """Parent view: flagged questions and lockouts from their family."""
+    scope = _require_reports_auth(authorization, token, family)
+    return engine.get_reports(scope)
 
 
 @app.get("/api/v1/mail")
-def all_mail(authorization: str = Header(default=""), token: str = ""):
-    """Parent view: every Family Mail conversation. Same SYNC_TOKEN gate as
-    reports and activity — it's the kids' private messages."""
-    _require_reports_auth(authorization, token)
-    return mail.all_threads()
+def all_mail(authorization: str = Header(default=""), token: str = "",
+             family: str = ""):
+    """Parent view: every Family Mail conversation in their family. Same
+    gate as reports and activity — it's the kids' private messages."""
+    scope = _require_reports_auth(authorization, token, family)
+    return mail.all_threads(scope)
 
 
 @app.get("/api/v1/activity")
 def activity(authorization: str = Header(default=""), token: str = "",
-             days: int = 14):
+             days: int = 14, family: str = ""):
     """Parent view: who signed in when, what they did, when they left.
-    Same SYNC_TOKEN gate as reports — it's a window on the kids' sessions."""
-    _require_reports_auth(authorization, token)
-    return engine.activity_overview(max(1, min(days, 90)))
+    Same gate as reports — it's a window on the kids' sessions."""
+    scope = _require_reports_auth(authorization, token, family)
+    return engine.activity_overview(max(1, min(days, 90)), scope)
 
 
 @app.delete("/api/v1/reports")
-def clear_reports(authorization: str = Header(default=""), token: str = ""):
-    _require_reports_auth(authorization, token)
-    engine.clear_reports()
+def clear_reports(authorization: str = Header(default=""), token: str = "",
+                  family: str = ""):
+    scope = _require_reports_auth(authorization, token, family)
+    engine.clear_reports(scope)
     return {"ok": True}
 
 
@@ -659,10 +877,13 @@ class UnblockBody(BaseModel):
 
 @app.post("/api/v1/questions/unblock")
 def unblock_question(body: UnblockBody, authorization: str = Header(default=""),
-                     token: str = ""):
+                     token: str = "", family: str = ""):
     """Parent review outcome: the question was actually fine — put it back
-    into everyone's rotation."""
-    _require_reports_auth(authorization, token)
+    into everyone's rotation. The blocklist is global, so a parent can only
+    restore a question their own family pulled."""
+    scope = _require_reports_auth(authorization, token, family)
+    if scope is not None and not engine.family_reported(scope, body.id):
+        raise HTTPException(404, "no report from your family for that question")
     return {"ok": True, "unblocked": engine.unblock_question(body.id)}
 
 
@@ -670,7 +891,7 @@ def unblock_question(body: UnblockBody, authorization: str = Header(default=""),
 
 @app.post("/api/v1/progress")
 def cli_progress(payload: dict = Body(...), authorization: str = Header(default="")):
-    if config.SYNC_TOKEN and authorization != f"Bearer {config.SYNC_TOKEN}":
+    if config.SYNC_TOKEN and not _is_developer(_bearer(authorization)):
         raise HTTPException(401, "bad or missing sync token")
     profile = payload.get("profile") or {}
     try:

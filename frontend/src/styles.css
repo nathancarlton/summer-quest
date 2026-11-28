@@ -1268,3 +1268,53 @@ textarea:focus {
   flex: 1;
   resize: none;
 }
+
+/* ─── Families ─── */
+.code-input {
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.family-code {
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.family-player {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+
+.family-player .player-meta {
+  flex: 1;
+}
+
+.family-switch {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+
+select {
+  font: inherit;
+  color: var(--ink);
+  background: var(--btn-bg);
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 2px solid var(--border);
+  max-width: 100%;
+}
+
+.family-switch select {
+  flex: 1;
+  min-width: 0;
+}

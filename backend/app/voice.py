@@ -4,8 +4,9 @@ Players who've reached config.VOICE_CHAT_MIN_LEVEL connect over a WebSocket;
 the server tracks who's online and relays call requests, accept/decline,
 SDP offers/answers, and ICE candidates between two players. The audio itself
 flows browser-to-browser over WebRTC — it never touches this server, and the
-only people reachable are the family roster (each side must be a logged-in
-player past the unlock level).
+only people reachable are the caller's OWN family (each side must be a
+logged-in player past the unlock level; presence and every relayed message
+stop at the family boundary).
 
 The registry is in-memory, which is correct for the single-process uvicorn
 we deploy; a restart just drops everyone back to the lobby.
@@ -16,12 +17,13 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
 from quest import config, profile as profile_mod
 
-from . import engine
+from . import engine, families
 
 router = APIRouter()
 
 _clients = {}  # pid -> WebSocket
 _names = {}    # pid -> display name
+_fams = {}     # pid -> family id
 _lock = asyncio.Lock()
 
 # Client -> server -> peer message types we relay verbatim (plus from/name).
@@ -40,10 +42,14 @@ async def _send(ws, payload):
         return False
 
 
-async def _broadcast_roster():
-    online = [{"id": pid, "name": _names.get(pid, "?")} for pid in _clients]
-    for ws in list(_clients.values()):
-        await _send(ws, {"type": "roster", "online": online})
+async def _broadcast_roster(fid):
+    """Presence goes to one family only — nobody sees another family online."""
+    members = [pid for pid in list(_clients) if _fams.get(pid) == fid]
+    online = [{"id": pid, "name": _names.get(pid, "?")} for pid in members]
+    for pid in members:
+        ws = _clients.get(pid)
+        if ws is not None:
+            await _send(ws, {"type": "roster", "online": online})
 
 
 @router.websocket("/api/v1/voice/ws")
@@ -56,18 +62,20 @@ async def voice_ws(ws: WebSocket, token: str = ""):
         await ws.close(code=4403)
         return
     pid = player["id"]
+    fid = families.family_of(player)
 
     await ws.accept()
     async with _lock:
         stale = _clients.pop(pid, None)  # a second tab replaces the first
         _clients[pid] = ws
         _names[pid] = player["name"]
+        _fams[pid] = fid
     if stale is not None:
         try:
             await stale.close()
         except Exception:
             pass
-    await _broadcast_roster()
+    await _broadcast_roster(fid)
 
     try:
         while True:
@@ -75,7 +83,8 @@ async def voice_ws(ws: WebSocket, token: str = ""):
             if not isinstance(msg, dict) or msg.get("type") not in _RELAYED:
                 continue
             to = str(msg.get("to", ""))
-            peer = _clients.get(to)
+            # Another family's player is simply "offline" from here.
+            peer = _clients.get(to) if _fams.get(to) == fid else None
             if peer is None:
                 await _send(ws, {"type": "peer-offline", "to": to})
                 continue
@@ -90,4 +99,5 @@ async def voice_ws(ws: WebSocket, token: str = ""):
             if _clients.get(pid) is ws:
                 _clients.pop(pid, None)
                 _names.pop(pid, None)
-        await _broadcast_roster()
+                _fams.pop(pid, None)
+        await _broadcast_roster(fid)

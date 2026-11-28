@@ -16,24 +16,18 @@ Postgres) share one game engine. Full docs in README.md.
   `backend/app/books.py` and bump `PARSER_VERSION` (auto re-parses on next
   open). Check off / delete this item when all eight look right.
 
+- [ ] **Families rollout (built 2026-11-28).** On first deploy every existing
+  player lands in the "Home family" 🏠 automatically, and a device that is
+  signed OUT will ask for a family code. Do once: Parent Zone → "I'm the
+  developer" → 👪 Families → note the Home family's code (kids' devices that
+  are still signed in pick it up on their own), move any friends' kids out of
+  Home into their own invited family, and confirm `SYNC_TOKEN` is set on
+  Render (blank = the all-families view is open). Delete this item after.
+
 ## Backlog — ideas raised but not built
 
 Not commitments; a place so good ideas stop living in chat scrollback.
 
-- **Parent/family accounts (multi-family).** Raised for sharing the game with
-  the friends' families. Today everything is ONE family: `list_players()`
-  returns every player to the login roster, the leaderboard ranks all of
-  them together, the Parent Zone key is a single shared `SYNC_TOKEN`, and
-  the Family Phone connects anyone to anyone. Sharing as-is would show other
-  families' kids' names, XP, activity, and reset buttons to each other.
-  What it needs, roughly in order: a `family` record; `family_id` on each
-  player; roster/leaderboard/voice/activity scoped by it; a per-family
-  parent login replacing the one global admin key (the current key becomes
-  the developer's superuser). The GLOBAL pieces should stay global on
-  purpose — the shared question bank, the blocklist, and cached books all
-  get better the more families use them. Note the blocklist means one
-  family's report pulls a question from everyone; fine, but worth deciding
-  deliberately.
 - **Real book illustrations.** Gutenberg publishes an illustrated HTML
   edition per book (Denslow's Oz plates, Tenniel's Alice); the plain text we
   parse only has `[Illustration]` markers, now stripped. Would need: fetch
@@ -59,6 +53,9 @@ Not commitments; a place so good ideas stop living in chat scrollback.
   actually use it before spending money on voices. Follow-along word
   highlighting is a nice-to-have that (a) supports via speech boundary
   events and (b) mostly doesn't. Chapter quizzes work unchanged either way.
+- **Open family sign-up.** Families are invite-only (developer creates them)
+  because each one spends MiniMax credits. Self-serve sign-up would need a
+  per-family spend cap or an invite-link scheme first.
 - **Dependabot alert** on the default branch (one moderate, likely a Python
   dep) — nobody has looked yet.
 - **Rotate the MiniMax API key.** The working key was pasted through chat
@@ -94,9 +91,21 @@ Not commitments; a place so good ideas stop living in chat scrollback.
   (no MiniMax calls from dev), then `npm run build`, then a headless-Chromium
   pass of the real UI against a local uvicorn. Local SQLite is automatic when
   `DATABASE_URL` is unset; `rm -rf data/` resets it.
-- **Parent Zone** (`/api/v1/reports`, `/api/v1/activity`, `/api/v1/mail`) is gated by
-  `SYNC_TOKEN` and holds kids' session history — never widen that gate, and
-  keep new parent-only data behind `_require_reports_auth`.
+- **Families are the privacy boundary** (`backend/app/families.py`). Anything
+  one player can see of another — roster, leaderboard, mail, phone — must be
+  scoped by `families.family_of(player)`; a player record with no
+  `family_id` IS a home-family player. `engine.list_players()` with no
+  argument means EVERY family: only for the developer view and internal
+  bookkeeping, never for something a kid or parent sees. There is no
+  pre-auth global roster — the login roster needs the family code. The
+  question bank, blocklist, and cached books/quizzes stay global on purpose.
+- **Parent Zone** (`/api/v1/reports`, `/api/v1/activity`, `/api/v1/mail`,
+  `/api/v1/family`) holds kids' session history. `_require_reports_auth` is
+  the one gate and RETURNS A SCOPE — a family id for a parent (family code +
+  parent password → parent token), `None` for the developer (`SYNC_TOKEN`).
+  Never widen that gate, keep new parent-only data behind it, and always
+  pass the scope into whatever the handler reads. Creating families and
+  moving players is developer-only (`_require_developer`).
 - **Activity logging writes on session boundaries only** (login/logout,
   start/finish, chapter open, a mail send) — never per answer. The answer path's latency
   is the thing users feel; don't add store writes to it.
