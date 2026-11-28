@@ -115,6 +115,9 @@ export default function Home({ player, active, onStart, onExpedition, onLibrary,
         <FontPicker />
         <AiDot />
       </div>
+      <p className="foot-links">
+        <a href="/about.html" target="_blank" rel="noopener">About this game</a>
+      </p>
     </div>
   )
 }

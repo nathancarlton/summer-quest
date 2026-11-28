@@ -330,6 +330,10 @@ GUIDE = [
     {
         "title": "🌐 Public pages",
         "items": [
+            {"q": "Where is “About this game”?",
+             "a": "/about.html — a short public write-up that links on to the "
+                  "FAQ. Linked at the bottom of the home screen and of both "
+                  "sign-in screens. The file is frontend/public/about.html."},
             {"q": "Where is the parents' FAQ?",
              "a": "/faq.html on the web app — public, no sign-in. It's linked "
                   "from the family-code and “Who's playing?” screens, the "

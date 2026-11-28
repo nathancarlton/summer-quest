@@ -35,6 +35,8 @@ What's new for players and parents, newest first. Summer Quest is a daily
 - **Family photo.** Parents can add a photo of the family from the camera
   roll or by taking one. Your family sees it when signing in, and so do
   families you invite or connect with.
+- **About this game.** A short page about what Summer Quest is, linked from
+  the home screen, with a link on to the FAQ.
 - **Parents' FAQ.** A public page that explains the game, how connecting
   works, and what keeps kids safe. Look for "Parents' FAQ" at the bottom of
   the sign-in screen.

@@ -70,6 +70,7 @@ export default function FamilyGate({ notice, onJoin, onGoogle, onAdmin }) {
         🔧 Parent zone
       </button>
       <p className="foot-links">
+        <a href="/about.html" target="_blank" rel="noopener">About this game</a>
         <a href="/faq.html" target="_blank" rel="noopener">Parents' FAQ</a>
         <a href="/privacy.html" target="_blank" rel="noopener">Privacy</a>
       </p>

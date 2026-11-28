@@ -1741,7 +1741,9 @@ select {
 
 .foot-links {
   display: flex;
-  gap: 16px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 16px;
   font-size: 0.85rem;
 }
 
