@@ -440,7 +440,7 @@ GUIDE = [
              "a": "One unit, “Musical terms & definitions”: 15 questions in "
                   "three lessons. Lesson 1 — pitch, melody, harmony, octave. "
                   "Lesson 2 — key, transpose, duration, dynamics. Lesson 3 — "
-                  "structure, contrast, tension, mood. Bosses are questions "
+                  "arrangement, contrast, tension, mood. Bosses are questions "
                   "5, 10 and 15. The terms are ones any musician knows; the "
                   "MIDI and studio terms from the class notes are for later "
                   "units."},
