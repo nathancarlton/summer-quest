@@ -1,0 +1,273 @@
+"""The developer's guide: how-tos, FAQ, and testing notes for running the
+game, shown on the Parent Zone's 📘 Guide tab.
+
+Served only behind the developer key (GET /api/v1/dev/guide), so it never
+ships in the public web bundle. Keep it current when behaviour changes —
+this is the page the developer reads instead of the chat scrollback.
+
+Shape: a list of sections; each has a title and `items`. An item is
+{"q", "a"} (a collapsible question) or {"step"} (a numbered step) or
+{"text"} (a paragraph). "a" may be a string or a list of lines.
+"""
+
+GUIDE = [
+    {
+        "title": "🚀 Families rollout — do once after deploying",
+        "items": [
+            {"step": "Confirm SYNC_TOKEN is set on Render (the status box above "
+                     "says so). While it's blank, this all-families view is "
+                     "open to anyone who finds the backend URL."},
+            {"step": "Families tab → note the Home family 🏠 code. Every player "
+                     "from before families existed is in Home. Devices that "
+                     "are still signed in pick the code up by themselves; a "
+                     "signed-OUT device asks for it once."},
+            {"step": "Invite each other household: Families tab → Invite a "
+                     "family. Copy the family code and the one-time parent "
+                     "password straight away — the password is shown once."},
+            {"step": "Open Home family and use the “Move to…” menu beside each "
+                     "kid who belongs to another household."},
+            {"step": "Open Home family → rename it to your own family name and "
+                     "set a parent password (optional — your developer key "
+                     "already opens it)."},
+            {"step": "Send each household its family code + parent password "
+                     "(template below), then delete the rollout item from "
+                     "CLAUDE.md."},
+        ],
+    },
+    {
+        "title": "✉️ What to send another family",
+        "items": [
+            {"text": "Copy, fill in the two blanks, and send privately (not in a "
+                     "group chat — the code shows the kids' names):"},
+            {"text": "“Summer Quest now keeps each family separate. Your family "
+                     "code is ______ — the kids type it once on each device to "
+                     "find their names. For you: tap 🔧 Parent zone, enter the "
+                     "family code and this parent password: ______ . There you "
+                     "can see what the kids have been doing, read their in-game "
+                     "mail, reset a forgotten password, and change the parent "
+                     "password to something of your own (please do).”"},
+        ],
+    },
+    {
+        "title": "🧭 How families work",
+        "items": [
+            {"q": "What is a family code?",
+             "a": "Three parts, like OTTER-MAPLE-482. Typed once per device and "
+                  "remembered. It unlocks that family's list of player names "
+                  "and lets a new player join. It is NOT a password to anyone's "
+                  "account — each kid still has their own secret password or "
+                  "Google sign-in. Typing is forgiving: lower case and spaces "
+                  "instead of dashes both work."},
+            {"q": "What is the parent password?",
+             "a": "One per family. Family code + parent password opens that "
+                  "family's Parent Zone and nothing else. Changing it signs out "
+                  "every other parent device."},
+            {"q": "What is the developer key?",
+             "a": "The SYNC_TOKEN on Render. It opens this view: every family, "
+                  "or one at a time with the “Viewing” menu. Only it can invite "
+                  "families, mint one-time parent passwords, and move players. "
+                  "It also still authenticates CLI sync."},
+            {"q": "What is the Home family 🏠?",
+             "a": "Created automatically. It holds every player from before "
+                  "families existed, plus anything the CLI syncs. It has no "
+                  "parent password until you set one."},
+            {"q": "What stops at the family boundary?",
+             "a": ["The login roster (names shown on the “Who's playing?” screen)",
+                   "Leaderboard and the after-quest standings",
+                   "Family Mail — inbox, reading, sending",
+                   "Family Phone — who's online and who you can call",
+                   "Name uniqueness (two families can each have a Sam)",
+                   "Parent Zone: activity, reports, mail, password resets"]},
+            {"q": "What is shared by everyone, on purpose?",
+             "a": ["The shared question bank",
+                   "The blocklist: a question one family reports is pulled for "
+                   "ALL families. New questions are generated continuously, so "
+                   "the pool refills. The reporter's name stays in their own "
+                   "family's reports.",
+                   "Cached books and chapter quizzes"]},
+            {"q": "Why can't families sign themselves up?",
+             "a": "Every family's kids spend your MiniMax credits, so creating "
+                  "one is developer-only. Open sign-up is in the backlog; it "
+                  "needs a per-family spend cap first."},
+        ],
+    },
+    {
+        "title": "🛠️ How do I…",
+        "items": [
+            {"q": "…add a new family?",
+             "a": "Viewing: All families → Families tab → Invite a family. Pass "
+                  "on the code and one-time parent password."},
+            {"q": "…move a kid to a different family?",
+             "a": "Open the family they're in now → “Move to…” menu beside their "
+                  "name. They stay signed in and keep all XP, badges, history "
+                  "and reading progress. Refused if the target family already "
+                  "has a player with that name — rename one first."},
+            {"q": "…help a parent who forgot the parent password?",
+             "a": "Open their family → Parent password → “Generate a one-time "
+                  "password instead”. Send it to them; they change it after "
+                  "signing in."},
+            {"q": "…help a kid who forgot their secret password?",
+             "a": "Their own parent can do it: Parent Zone → Family tab → Reset "
+                  "password beside the kid (or from the 🔑 Locked out report). "
+                  "The kid then creates a new password at next login. You can "
+                  "do the same from here for any family."},
+            {"q": "…replace a family code that got shared too widely?",
+             "a": "Open the family → Make a new code. The old one stops working "
+                  "immediately. Signed-in kids keep playing and their device "
+                  "learns the new code; signed-out devices need it typed in."},
+            {"q": "…remove a family?",
+             "a": "There's no delete button. Move its players elsewhere (or "
+                  "leave it empty) and make a new code so the old one is dead. "
+                  "Deleting a player's data entirely is a database job — ask "
+                  "in a dev session."},
+            {"q": "…see just one family's activity or mail?",
+             "a": "Pick it in the “Viewing” menu at the top. “All families” "
+                  "mixes everyone together."},
+            {"q": "…put back a question that was reported by mistake?",
+             "a": "Reports tab → “This question was fine — restore it”. A parent "
+                  "can only restore questions their own family reported; you "
+                  "can restore any."},
+        ],
+    },
+    {
+        "title": "❓ FAQ",
+        "items": [
+            {"q": "A kid's device suddenly asks for a family code. Why?",
+             "a": "The device was signed out when families went live, or the "
+                  "family code was replaced, or it's a new device/browser. Type "
+                  "the family's current code once. Kids who use Google sign-in "
+                  "can skip the code with the Google button on that screen."},
+            {"q": "“No family has that code.”",
+             "a": "Typo, or the code was replaced. Check the current code in the "
+                  "Family tab. After 10 wrong guesses in an hour from one "
+                  "network, guesses are blocked for a while (“Too many "
+                  "requests”) — wait, don't keep trying."},
+            {"q": "Can one family see another family's kids at all?",
+             "a": "No names, scores, mail, calls or activity cross over. The "
+                  "only shared effect is anonymous: a reported question "
+                  "disappears for everyone."},
+            {"q": "What can a parent see?",
+             "a": "Only their own family: sign-in/out times and what each kid "
+                  "did, reported questions with the kid's answer, every Family "
+                  "Mail conversation, and lockout requests. Never passwords."},
+            {"q": "What can I see as developer?",
+             "a": "Everything every parent can see, for every family — including "
+                  "kids' mail. The privacy page says so. Treat it accordingly."},
+            {"q": "What happens to mail when a kid moves family?",
+             "a": "Their old conversations are kept but stop appearing in either "
+                  "side's inbox, because the two are no longer in one family. "
+                  "Moving them back brings the threads back."},
+            {"q": "A kid signs in with Google on a brand-new device.",
+             "a": "If the Google account is already connected to a player, the "
+                  "Google button signs them straight in — no family code "
+                  "needed. If it isn't connected yet, they're asked for the "
+                  "family code and then pick which player they are."},
+            {"q": "Can someone with the family code get into a kid's account?",
+             "a": "No. The code shows names and allows creating a NEW player. "
+                  "Each existing player still needs their own password or "
+                  "Google account. A stranger with the code could add a player "
+                  "and then mail the family's kids once they reach the mail "
+                  "level — that's why the code is family-only, why a new "
+                  "“Created their profile” entry shows in Activity, and why "
+                  "the code can be replaced."},
+            {"q": "Does the CLI still work?",
+             "a": "Yes, unchanged. Anything it syncs lands in the Home family; "
+                  "a player you've moved to another family stays there."},
+            {"q": "Only 5 new players can be created per hour from one network.",
+             "a": "That's the existing sign-up rate limit. A big household "
+                  "setting up on one wifi may hit it — wait an hour for the "
+                  "rest."},
+            {"q": "I entered the developer key and it says it doesn't match.",
+             "a": "It must equal SYNC_TOKEN on Render exactly. If SYNC_TOKEN is "
+                  "blank on the server, leave the field blank."},
+        ],
+    },
+    {
+        "title": "🧪 Testing notes",
+        "items": [
+            {"text": "What was verified when families were built (2026-11-28):"},
+            {"q": "Automated API isolation test — passed",
+             "a": ["Legacy players with no family land in Home; roster needs the code",
+                   "Leaderboard, standings, mail inbox, name uniqueness are per family",
+                   "Cross-family mail read/send returns 404; cross-family calls "
+                   "report the peer as offline and presence isn't shared",
+                   "A parent token can't read, reset, restore or clear anything "
+                   "in another family, even when asking for it by id",
+                   "Parents can't use developer-only endpoints (invite, move, "
+                   "one-time passwords, CLI sync)",
+                   "Changing the parent password kills old parent tokens; "
+                   "replacing the code kills the old code and signed-in players "
+                   "receive the new one",
+                   "CLI sync: new profiles go to Home, moved players stay moved",
+                   "Wrong family codes are throttled after 10 per hour"]},
+            {"q": "Headless-browser pass of the real UI — passed",
+             "a": "Against a local server: family-code screen, wrong code, "
+                  "developer sign-in, invite a family, join as a new kid, "
+                  "scoped picker, parent sign-in (wrong then right password), "
+                  "Family tab, change parent password, replace code, device "
+                  "bounced to the code screen, Home roster by its code."},
+            {"q": "NOT tested — check these by hand after deploying",
+             "a": ["Google sign-in on the new family-code screen (needs the real "
+                   "Google client; local runs have none)",
+                   "Anything against production Postgres — tests ran on local "
+                   "SQLite. First load after deploy reads every player in one "
+                   "query; watch that the picker and leaderboard feel as fast "
+                   "as before.",
+                   "A real two-device Family Phone call inside one family",
+                   "An old cached copy of the web app talking to the new "
+                   "backend — it will fail to list players until refreshed"]},
+            {"q": "Five-minute manual check after deploy",
+             "a": ["Backend is fresh: the commit in the status box matches the "
+                   "latest commit on main",
+                   "Private/incognito window → you should see “Find your "
+                   "family”, not a list of names",
+                   "Type the Home code → only your own kids are listed (after "
+                   "you've moved the others out)",
+                   "Sign in as a kid → leaderboard and mail show only family",
+                   "Sign in to the Parent Zone as another family's parent (use "
+                   "their code + password) → only their kids appear anywhere",
+                   "Open each kid's device once to confirm it got past the code "
+                   "screen"]},
+            {"q": "How to test changes locally",
+             "a": ["Engine/API tests with AI and network mocked — never call "
+                   "MiniMax from dev",
+                   "npm run build in frontend/",
+                   "Headless-Chromium pass against a local uvicorn; local SQLite "
+                   "is automatic when DATABASE_URL is unset (data/ holds it)",
+                   "For families specifically: always test with TWO families "
+                   "and try to reach across from each side"]},
+        ],
+    },
+    {
+        "title": "⚙️ Deploying and operations",
+        "items": [
+            {"q": "How does a change go live?",
+             "a": "Push to main. Vercel builds the web app; a GitHub Action "
+                  "calls Render's deploy hook for the backend. Compare the "
+                  "commit in the status box with main to confirm the backend "
+                  "caught up."},
+            {"q": "The backend deploy failed or looks stale.",
+             "a": "GitHub → Actions → the deploy workflow → Run workflow "
+                  "re-kicks it without a dummy commit."},
+            {"q": "Changing settings (SYNC_TOKEN, MINIMAX_MODEL, "
+                  "QUESTION_SECONDS, GOOGLE_CLIENT_ID)",
+             "a": "Render dashboard → Environment, or export the variables and "
+                  "run scripts/deploy_render.sh. Google sign-in also needs "
+                  "VITE_GOOGLE_CLIENT_ID on Vercel. Changing SYNC_TOKEN signs "
+                  "you out of this view and must be matched on CLI machines."},
+            {"q": "Do NOT make the GitHub repo private (yet).",
+             "a": "Render clones it anonymously; going private breaks every "
+                  "backend deploy while Vercel keeps working, so the two drift "
+                  "apart silently. Connect Render's GitHub App and verify a "
+                  "deploy first."},
+            {"q": "The first request of the day is slow.",
+             "a": "Free Render instances sleep after ~15 idle minutes and take "
+                  "10–30 seconds to wake. Free Supabase projects pause after "
+                  "about a week unused."},
+            {"q": "Still on the to-do list",
+             "a": ["Reading Room: glance at all eight books' chapter lists once",
+                   "Rotate the MiniMax API key (it was pasted through chat)",
+                   "Look at the open Dependabot alert"]},
+        ],
+    },
+]

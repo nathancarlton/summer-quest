@@ -196,6 +196,7 @@ The frontend reads `VITE_API_URL` (defaults to `http://localhost:8000`).
 | `POST /api/v1/families` | **developer only**: invite a family → its code + a one-time parent password |
 | `POST /api/v1/families/{id}/password/reset` | **developer only**: mint a new one-time parent password |
 | `POST /api/v1/players/{id}/family` | **developer only**: move a player to another family |
+| `GET /api/v1/dev/guide` | **developer only**: how-tos, FAQ, testing notes + a settings health check (the Parent Zone's 📘 Guide tab) |
 | `POST /api/v1/progress` | the CLI's sync contract (Bearer `SYNC_TOKEN`) |
 
 Answers never reach the browser: grading happens on the server, so a curious kid can't peek in DevTools. Question generation works exactly like the CLI — instant serve from a per-player pre-generated pool (or the offline bank on first play), while a background thread brews the next themed session and audits anything not yet verified.
@@ -406,6 +407,10 @@ of them. Either is remembered on that device. Tabs:
 family's players with a reset-password button each, the parent password, and
 the family name. For the developer: the list of families, "invite a family",
 one-time parent passwords, and moving a player between families.
+
+**📘 Guide** (developer only) — rollout steps, how-tos, FAQ, testing notes,
+and a live health check of the server's settings. The text lives in
+`backend/app/guide.py` and is served only behind the developer key.
 
 **🕒 Activity** — who signed in when, what they did while they were on, and
 when they left, grouped into visits under day headings and shown in your

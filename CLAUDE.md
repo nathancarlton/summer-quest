@@ -106,6 +106,10 @@ Not commitments; a place so good ideas stop living in chat scrollback.
   Never widen that gate, keep new parent-only data behind it, and always
   pass the scope into whatever the handler reads. Creating families and
   moving players is developer-only (`_require_developer`).
+- **The developer's Guide tab** (Parent Zone → 📘 Guide) is
+  `backend/app/guide.py`: how-tos, FAQ, testing notes. When behaviour the
+  dev or a parent would notice changes, update it in the same commit — and
+  add what was and wasn't tested to its Testing notes section.
 - **Activity logging writes on session boundaries only** (login/logout,
   start/finish, chapter open, a mail send) — never per answer. The answer path's latency
   is the thing users feel; don't add store writes to it.

@@ -37,7 +37,7 @@ from pydantic import BaseModel, Field
 
 from quest import config
 
-from . import engine, families, mail, security, voice
+from . import engine, families, guide, mail, security, storage, voice
 
 app = FastAPI(title="Summer Quest API", version="1.1.0")
 app.include_router(voice.router)
@@ -835,6 +835,27 @@ def move_player(pid: str, body: MoveBody, authorization: str = Header(default=""
         raise HTTPException(409, "that family already has a player with this name")
     engine.move_player(p, body.family_id)
     return {"ok": True}
+
+
+@app.get("/api/v1/dev/guide")
+def dev_guide(authorization: str = Header(default="")):
+    """Developer only: the how-tos / FAQ / testing notes for the Guide tab,
+    plus a live read of the settings those notes keep telling you to check
+    (booleans only — never a secret's value)."""
+    _require_developer(authorization)
+    return {
+        "status": {
+            "commit": os.getenv("RENDER_GIT_COMMIT", "dev")[:7],
+            "sync_token_set": bool(config.SYNC_TOKEN),
+            "google_signin": bool(config.GOOGLE_CLIENT_ID),
+            "ai_key_set": bool(os.getenv("MINIMAX_API_KEY")),
+            "database": "Postgres" if storage.DATABASE_URL else "local SQLite",
+            "cors_locked": bool(_origins),
+            "families": len(families.all_families()),
+            "players": len(engine.list_players()),
+        },
+        "sections": guide.GUIDE,
+    }
 
 
 @app.get("/api/v1/reports")

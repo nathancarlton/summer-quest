@@ -332,6 +332,88 @@ function Report({ r, adminKey, fam, onReset }) {
   )
 }
 
+// Developer only: how-tos, FAQ and testing notes, fetched from the backend
+// behind the developer key (so none of it ships in the public bundle), with
+// a live read of the settings the notes keep saying to check.
+function Guide({ adminKey }) {
+  const [data, setData] = useState(null)
+  const [error, setError] = useState('')
+  const [find, setFind] = useState('')
+
+  useEffect(() => {
+    let live = true
+    admin
+      .guide(adminKey)
+      .then((d) => live && setData(d))
+      .catch((e) => live && setError(e.message))
+    return () => { live = false }
+  }, [adminKey])
+
+  if (error) return <p className="error">{error}</p>
+  if (!data) return <div className="card"><p className="muted">Loading the guide…</p></div>
+
+  const st = data.status
+  const checks = [
+    [st.sync_token_set, 'Developer key (SYNC_TOKEN) is set', 'SYNC_TOKEN is BLANK — this view is open to anyone'],
+    [st.ai_key_set, 'MiniMax key is set', 'No MiniMax key — offline question bank only'],
+    [st.database === 'Postgres', 'Database: Postgres', `Database: ${st.database} — progress is not durable`],
+    [st.cors_locked, 'CORS limited to your site', 'CORS allows any website (set CORS_ORIGINS)'],
+    [st.google_signin, 'Google sign-in is on', 'Google sign-in is off (optional)'],
+  ]
+  const lines = (a) => (Array.isArray(a) ? a : [a])
+  const needle = find.trim().toLowerCase()
+  const hit = (it) =>
+    !needle ||
+    [it.q, it.step, it.text, ...lines(it.a || [])].some((t) => t && t.toLowerCase().includes(needle))
+
+  return (
+    <div className="stack guide">
+      <div className="card">
+        <div className="label">🩺 Right now</div>
+        <ul className="guide-checks">
+          {checks.map(([ok, good, bad]) => (
+            <li key={good}>{ok ? '✅' : '⚠️'} {ok ? good : bad}</li>
+          ))}
+        </ul>
+        <p className="muted">
+          Backend commit <code>{st.commit}</code> · {st.families} famil{st.families === 1 ? 'y' : 'ies'} ·{' '}
+          {st.players} player{st.players === 1 ? '' : 's'}
+        </p>
+        <input
+          value={find}
+          onChange={(e) => setFind(e.target.value)}
+          placeholder="🔎 Search the guide…"
+        />
+      </div>
+      {data.sections.map((sec) => {
+        const items = sec.items.filter(hit)
+        if (!items.length) return null
+        let n = 0
+        return (
+          <div key={sec.title} className="card">
+            <h3 className="guide-title">{sec.title}</h3>
+            {items.map((it, i) => {
+              if (it.step)
+                return <p key={i} className="guide-step"><strong>{++n}.</strong> {it.step}</p>
+              if (it.text) return <p key={i} className="guide-text">{it.text}</p>
+              const a = lines(it.a)
+              return (
+                <details key={i} open={Boolean(needle)}>
+                  <summary>{it.q}</summary>
+                  {a.length === 1 ? <p>{a[0]}</p> : <ul>{a.map((l) => <li key={l}>{l}</li>)}</ul>}
+                </details>
+              )
+            })}
+          </div>
+        )
+      })}
+      {needle && !data.sections.some((s) => s.items.some(hit)) && (
+        <div className="card"><p className="muted">Nothing in the guide matches “{find}”.</p></div>
+      )}
+    </div>
+  )
+}
+
 // A button that asks "are you sure?" by making you click twice.
 function ConfirmButton({ label, confirmLabel, onConfirm, className = '' }) {
   const [armed, setArmed] = useState(false)
@@ -824,8 +906,17 @@ export default function Admin({ onBack }) {
         >
           👪 {info.developer && !info.family ? 'Families' : 'Family'}
         </button>
+        {info.developer && (
+          <button
+            className={`btn grow ${tab === 'guide' ? 'primary' : ''}`}
+            onClick={() => setTab('guide')}
+          >
+            📘 Guide
+          </button>
+        )}
       </div>
       {error && <p className="error">{error}</p>}
+      {tab === 'guide' && info.developer && <Guide adminKey={key} />}
       {tab === 'activity' && <Activity adminKey={key} fam={scope} />}
       {tab === 'mail' && <MailView adminKey={key} fam={scope} />}
       {tab === 'family' && (

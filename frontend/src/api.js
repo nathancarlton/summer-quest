@@ -165,6 +165,7 @@ export const admin = {
   createFamily: (key, name) => adminReq('/api/v1/families', key, '', post({ name })),
   resetParentPassword: (key, fid) =>
     adminReq(`/api/v1/families/${fid}/password/reset`, key, '', post()),
+  guide: (key) => adminReq('/api/v1/dev/guide', key, ''),
   movePlayer: (key, pid, fid) =>
     adminReq(`/api/v1/players/${pid}/family`, key, '', post({ family_id: fid })),
 }
