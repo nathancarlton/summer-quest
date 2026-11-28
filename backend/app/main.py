@@ -778,10 +778,20 @@ def family_info(authorization: str = Header(default=""), family: str = ""):
            "family": _family_payload(families.get(scope)) if scope else None}
     if developer:
         families.home_id()  # make sure the home family exists before listing
-        counts = {}
+        counts, waiting = {}, []
         for p in engine.list_players():
+            if families.is_unassigned(p):
+                waiting.append(p)
+                continue
             fid = families.family_of(p)
             counts[fid] = counts.get(fid, 0) + 1
+        # Removed from a family and not yet placed in one.
+        out["unassigned"] = [
+            {"id": p["id"], "name": p["name"],
+             "has_secret": bool(p.get("secret_hash")),
+             "has_google": bool(p.get("google_sub"))}
+            for p in waiting
+        ]
         out["families"] = [
             {**families.public(f), "players": counts.get(f["id"], 0),
              "home": f["id"] == families.home_id(),
@@ -860,14 +870,20 @@ def family_reset_password(fid: str, authorization: str = Header(default="")):
 
 
 class MoveBody(BaseModel):
-    family_id: str = Field(min_length=1, max_length=40)
+    # None / "" = take the player out of their family without placing them.
+    family_id: Optional[str] = Field(default=None, max_length=40)
 
 
 @app.post("/api/v1/players/{pid}/family")
 def move_player(pid: str, body: MoveBody, authorization: str = Header(default="")):
-    """Developer only: re-home a player into another family."""
+    """Developer only: re-home a player into another family, or — with no
+    family_id — remove them from their family to wait, on their own and
+    invisible to everyone, until they're placed."""
     _require_developer(authorization)
     p = _player_or_404(pid)
+    if not body.family_id:
+        engine.move_player(p, None)
+        return {"ok": True}
     if families.get(body.family_id) is None:
         raise HTTPException(404, "family not found")
     if engine.name_taken(p.get("name", ""), body.family_id, except_pid=pid):

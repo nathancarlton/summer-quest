@@ -164,10 +164,26 @@ def home_id():
         return fid
 
 
+UNASSIGNED = "unassigned"
+
+
+def is_unassigned(player):
+    return player.get("family_id") == UNASSIGNED
+
+
 def family_of(player):
     """A player's family id. Records that predate families (and CLI imports)
-    carry none and belong to the home family."""
-    return player.get("family_id") or home_id()
+    carry none and belong to the home family.
+
+    A player the developer has REMOVED from a family (waiting to be placed
+    in the right one) is a family of one: the id is unique to them and
+    matches no family record, so every family-scoped surface — roster,
+    leaderboard, mail, phone, a parent's view — shows them nobody and shows
+    nobody them. Unassigned players never share a holding pen."""
+    fid = player.get("family_id")
+    if fid == UNASSIGNED:
+        return f"solo:{player['id']}"
+    return fid or home_id()
 
 
 def all_families():

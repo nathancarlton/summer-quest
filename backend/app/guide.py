@@ -102,6 +102,14 @@ GUIDE = [
                   "name. They stay signed in and keep all XP, badges, history "
                   "and reading progress. Refused if the target family already "
                   "has a player with that name — rename one first."},
+            {"q": "…take a kid out of a family before their own family exists?",
+             "a": "Open the family → “Remove from family” beside their name. They "
+                  "go to “Not in a family yet” on the Families tab (Viewing: All "
+                  "families). While there they are completely on their own: "
+                  "progress kept, still able to play if signed in, but they see "
+                  "nobody and nobody sees them — not each other either. Once "
+                  "signed out, only Google sign-in gets them back in, so don't "
+                  "leave them there long. Place them later with “Move to…”."},
             {"q": "…help a parent who forgot the parent password?",
              "a": "Open their family → Parent password → “Generate a one-time "
                   "password instead”. Send it to them; they change it after "
@@ -377,6 +385,15 @@ GUIDE = [
                    "NOT tested: whether MiniMax follows the new stand-alone "
                    "rule in practice — skim a few fresh quests for options "
                    "that name a place the passage didn't"]},
+            {"q": "Remove from family (2026-11-28) — what was checked",
+             "a": ["API test, passed: a removed player disappears from the old "
+                   "family's roster, leaderboard, mail and parent view; two "
+                   "removed players can't see or mail each other; their old "
+                   "family can't mail them; they keep playing with their "
+                   "token; moving them into a family restores everything; "
+                   "parents can't use the button",
+                   "Browser pass, passed: remove from Home, appears under “Not "
+                   "in a family yet”, move into a new family"]},
             {"q": "How to test changes locally",
              "a": ["Engine/API tests with AI and network mocked — never call "
                    "MiniMax from dev",

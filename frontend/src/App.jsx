@@ -70,6 +70,11 @@ export default function App() {
     if (p?.family?.code) {
       setFamilyCode(p.family.code)
       setFamily(p.family)
+    } else if (p && p.family === null) {
+      // Removed from their family and not placed yet: forget the old code so
+      // this device stops showing a roster the player no longer belongs to.
+      setFamilyCode('')
+      setFamily(null)
     }
   }
 

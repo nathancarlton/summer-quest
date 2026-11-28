@@ -83,8 +83,9 @@ def name_taken(name, family_id, except_pid=None):
 
 def move_player(p, family_id):
     """Developer tool: re-home a player (e.g. a friend's kid who joined
-    before families existed)."""
-    p["family_id"] = family_id
+    before families existed). family_id=None takes them out of their family
+    without placing them anywhere yet (see families.family_of)."""
+    p["family_id"] = family_id or families.UNASSIGNED
     save_player(p)
     return p
 

@@ -94,7 +94,9 @@ Not commitments; a place so good ideas stop living in chat scrollback.
 - **Families are the privacy boundary** (`backend/app/families.py`). Anything
   one player can see of another — roster, leaderboard, mail, phone — must be
   scoped by `families.family_of(player)`; a player record with no
-  `family_id` IS a home-family player. `engine.list_players()` with no
+  `family_id` IS a home-family player, and `family_id == "unassigned"`
+  (developer removed them, not placed yet) is a family of ONE — never a
+  shared holding pen. `engine.list_players()` with no
   argument means EVERY family: only for the developer view and internal
   bookkeeping, never for something a kid or parent sees. There is no
   pre-auth global roster — the login roster needs the family code. The

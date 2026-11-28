@@ -492,14 +492,23 @@ function PlayerRow({ p, adminKey, developer, families, familyId, onMoved }) {
           />
         )
       )}
-      {developer && families.length > 1 && (
-        <select value={familyId} onChange={(e) => move(e.target.value)} title="Move to another family">
-          {families.map((f) => (
-            <option key={f.id} value={f.id}>
-              {f.id === familyId ? 'Move to…' : `→ ${f.name}`}
-            </option>
+      {developer && (
+        <select value="" onChange={(e) => move(e.target.value)} title="Move to another family">
+          <option value="">Move to…</option>
+          {families.filter((f) => f.id !== familyId).map((f) => (
+            <option key={f.id} value={f.id}>→ {f.name}</option>
           ))}
         </select>
+      )}
+      {developer && familyId && (
+        <ConfirmButton
+          label="Remove from family"
+          confirmLabel="⚠️ Click again to remove"
+          onConfirm={async () => {
+            await admin.movePlayer(adminKey, p.id, null)
+            onMoved()
+          }}
+        />
       )}
     </div>
   )
@@ -572,6 +581,29 @@ function FamilyPanel({ adminKey, info, onChanged, onNewKey, onPick }) {
             plus anything the CLI syncs.
           </p>
         </div>
+        {info.unassigned?.length > 0 && (
+          <div className="card">
+            <div className="label">🧳 Not in a family yet</div>
+            <p className="muted">
+              You removed these players from a family. Each one is on their
+              own: they keep their progress and can keep playing if they're
+              signed in, but they see nobody and nobody sees them. Once
+              signed out they can only get back in with Google — until you
+              move them into a family and they have its code.
+            </p>
+            {info.unassigned.map((p) => (
+              <PlayerRow
+                key={p.id}
+                p={p}
+                adminKey={adminKey}
+                developer
+                families={info.families}
+                familyId=""
+                onMoved={onChanged}
+              />
+            ))}
+          </div>
+        )}
         <form className="card" onSubmit={createFamily}>
           <div className="label">✉️ Invite a family</div>
           <p className="muted">
