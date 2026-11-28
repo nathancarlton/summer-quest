@@ -32,7 +32,7 @@ export function Hud({ player }) {
   )
 }
 
-export default function Home({ player, active, onStart, onExpedition, onLibrary, onStats, onBoard, onPhone, onMail, onTyping, onSwitch }) {
+export default function Home({ player, active, onStart, onExpedition, onLibrary, onStats, onBoard, onPhone, onMail, onTyping, onAdmin, onSwitch }) {
   const bonus = player.time_bonus_left || 0
   const unread = player.mail_unread || 0
   const hasActive = active?.active
@@ -117,6 +117,9 @@ export default function Home({ player, active, onStart, onExpedition, onLibrary,
       </div>
       <p className="foot-links">
         <a href="/about.html" target="_blank" rel="noopener">About this game</a>
+        <button className="link foot-link-btn" onClick={onAdmin}>
+          🔧 Parent zone
+        </button>
       </p>
     </div>
   )

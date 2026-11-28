@@ -1765,3 +1765,9 @@ select {
 .lb-waiting {
   opacity: 0.65;
 }
+
+/* A button that sits in the footer links row and looks like one of them. */
+.foot-link-btn {
+  font-size: inherit;
+  padding: 0;
+}

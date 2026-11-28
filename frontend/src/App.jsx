@@ -321,7 +321,9 @@ export default function App() {
     )
   }
   if (screen === 'admin')
-    return <Admin onBack={switchPlayer} />
+    // From the home screen, leaving the Parent Zone goes back home — it must
+    // not sign the kid out. From the sign-in screens it returns to the picker.
+    return <Admin onBack={player ? goHome : switchPlayer} />
   if (screen === 'family')
     return (
       <FamilyGate
@@ -437,6 +439,7 @@ export default function App() {
       onPhone={() => setScreen('voice')}
       onMail={() => setScreen('mail')}
       onTyping={() => setScreen('typing')}
+      onAdmin={() => setScreen('admin')}
       onSwitch={switchPlayer}
     />
   )
