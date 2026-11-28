@@ -91,11 +91,11 @@ UNITS = [
                  "explanation": "Dynamics are how loud or soft the music is played. Getting gradually louder is called a crescendo."},
                 {"id": "music-010", "term": "Transposition + octave", "boss": True,
                  "question": "A flute plays a tune. Then it plays the same tune again with every note exactly one octave higher. What is the musical word for what happened to the tune?",
-                 "options": ["It was transposed — moved to a new pitch, keeping its shape",
+                 "options": ["It was transposed — moved to a new set of pitches, keeping its shape",
                              "It was harmonized — given chords to play underneath it",
                              "It was lengthened — every note given a longer duration",
                              "It was repeated — played again with nothing changed"],
-                 "explanation": "The tune was transposed. Transposition means moving music higher or lower in pitch while it keeps the same shape. Here every note moved up one octave, so each note keeps its name (a C is still a C) — it's the same tune, only higher."},
+                 "explanation": "The tune was transposed. Transposition means moving every note of a piece to a new set of pitches, all by the same distance, so the tune keeps its shape. Here each note moved up one octave — a C is still a C, just a higher one — so it's the same tune, only higher."},
             ],
             # ── Set 3: how a whole piece works on a listener ─────────────────
             [
