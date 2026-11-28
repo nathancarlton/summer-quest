@@ -116,7 +116,7 @@ export default function Home({ player, active, onStart, onExpedition, onLibrary,
         <AiDot />
       </div>
       <p className="foot-links">
-        <a href="/about.html" target="_blank" rel="noopener">About this game</a>
+        <a href="/about.html" target="_blank" rel="noopener">ℹ️ About this game</a>
         <button className="link foot-link-btn" onClick={onAdmin}>
           🔧 Parent zone
         </button>
