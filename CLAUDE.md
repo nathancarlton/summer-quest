@@ -77,6 +77,10 @@ Not commitments; a place so good ideas stop living in chat scrollback.
 
 ## Working agreements
 
+- **Change only what was asked.** When the dev asks for a specific change,
+  leave everything around it as it was — no extra behaviour "while you're
+  there" (e.g. don't lock a button to protect a new animation). If
+  something adjacent seems worth changing, say so and let the dev decide.
 - **Branch:** work directly on `main`. Push = deploy (Vercel via git
   integration; Render via `.github/workflows/deploy-backend.yml` calling the
   deploy hook). Verify backend freshness anytime: the `commit` field at

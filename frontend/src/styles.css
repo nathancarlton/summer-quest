@@ -577,10 +577,6 @@ textarea:focus {
   to { transform: perspective(400px) rotateX(0); opacity: 1; }
 }
 
-.boss-btn:disabled {
-  opacity: 0.45;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .boss-skull.boss-arrive,
   .boss-skull.boss-here,

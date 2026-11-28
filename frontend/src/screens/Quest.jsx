@@ -11,7 +11,9 @@ import { CATEGORY_LABELS, CHEERS, ENCOURAGE, pick } from '../constants.js'
 //   ready  (0–3s)  an empty space where the boss will stand + "GET READY!"
 //   arrive (3–6s)  the words flip to "THE BOSS APPROACHES…" and the boss
 //                  grows from nothing to full size
-//   here   (6s on) the boss stomps in place and the fight button unlocks
+//   here   (6s on) the boss stomps in place, as it always has
+// Everything else on the card — the hype line, the stats, the fight button —
+// is unchanged and available throughout.
 const BOSS_READY_MS = 3000
 const BOSS_ARRIVE_MS = 3000
 
@@ -51,8 +53,8 @@ function BossIntro({ correctSoFar, total, onReady }) {
         {correctSoFar}/{answered} correct this quest · the boss is worth{' '}
         <strong>DOUBLE XP</strong>
       </p>
-      <button className="btn boss-btn big" onClick={onReady} disabled={phase !== 'here'}>
-        {phase === 'here' ? '⚔️ FACE THE BOSS' : '…'}
+      <button className="btn boss-btn big" onClick={onReady}>
+        ⚔️ FACE THE BOSS
       </button>
     </div>
   )
