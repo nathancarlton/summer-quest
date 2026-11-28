@@ -110,6 +110,13 @@ Not commitments; a place so good ideas stop living in chat scrollback.
   `backend/app/guide.py`: how-tos, FAQ, testing notes. When behaviour the
   dev or a parent would notice changes, update it in the same commit — and
   add what was and wasn't tested to its Testing notes section.
+- **The question clock is per player, per question** — never read
+  `config.QUESTION_SECONDS` directly for a limit; use
+  `engine.question_seconds_for(p)` (session starts send it via `_clock(p)`,
+  each answer returns `next_seconds`). Typing Practice
+  (`backend/app/typing_tutor.py`) grants +30s on the next 10 questions; the
+  countdown is decremented inside `answer_question` on the player save that
+  already happens there, so it costs no extra write.
 - **Activity logging writes on session boundaries only** (login/logout,
   start/finish, chapter open, a mail send) — never per answer. The answer path's latency
   is the thing users feel; don't add store writes to it.

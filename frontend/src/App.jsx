@@ -16,6 +16,7 @@ import Favorites from './screens/Favorites.jsx'
 import VoiceChat from './screens/VoiceChat.jsx'
 import LinkGoogle from './screens/LinkGoogle.jsx'
 import Mail from './screens/Mail.jsx'
+import Typing from './screens/Typing.jsx'
 import Library from './screens/Library.jsx'
 import Reader from './screens/Reader.jsx'
 
@@ -376,6 +377,8 @@ export default function App() {
     return <VoiceChat player={player} onBack={() => setScreen('home')} />
   if (screen === 'mail')
     return <Mail player={player} onBack={goHome} /> // goHome refreshes the unread badge
+  if (screen === 'typing')
+    return <Typing player={player} onPlayer={setPlayer} onBack={goHome} />
   if (screen === 'library')
     return (
       <Library
@@ -409,6 +412,7 @@ export default function App() {
       onBoard={() => setScreen('board')}
       onPhone={() => setScreen('voice')}
       onMail={() => setScreen('mail')}
+      onTyping={() => setScreen('typing')}
       onSwitch={switchPlayer}
     />
   )

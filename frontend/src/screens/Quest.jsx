@@ -48,7 +48,11 @@ export default function Quest({ quest, onFinish }) {
   const [bossFaced, setBossFaced] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const questionSeconds = quest.question_seconds || 90
+  // The clock can differ per question: Typing Practice earns extra seconds
+  // on a set number of questions, and the server says what the next one gets.
+  const [questionSeconds, setQuestionSeconds] = useState(quest.question_seconds || 90)
+  const [nextSeconds, setNextSeconds] = useState(null)
+  const baseSeconds = quest.base_seconds || questionSeconds
   const [secondsLeft, setSecondsLeft] = useState(questionSeconds)
   // Appeals: null | 'busy' | {overturned, message, xp_awarded} — reset per question
   const [challenge, setChallenge] = useState(null)
@@ -76,6 +80,7 @@ export default function Quest({ quest, onFinish }) {
       const r = await api.answer(quest.quest_id, answer, timedOut)
       setCheer(timedOut ? "⏰ Time's up!" : pick(r.correct ? CHEERS : ENCOURAGE))
       if (r.correct) setCorrectSoFar((c) => c + 1)
+      if (r.next_seconds) setNextSeconds(r.next_seconds)
       setResult(r)
     } catch (e) {
       setError(e.message)
@@ -103,7 +108,9 @@ export default function Quest({ quest, onFinish }) {
     // Reset the clock in the SAME batch as the index change — otherwise a
     // just-timed-out question leaves secondsLeft at 0 for one commit and the
     // auto-submit instantly fails the next question.
-    setSecondsLeft(questionSeconds)
+    const secs = nextSeconds || questionSeconds
+    setQuestionSeconds(secs)
+    setSecondsLeft(secs)
     setIndex(index + 1)
   }
 
@@ -167,6 +174,9 @@ export default function Quest({ quest, onFinish }) {
         {timerRunning && (
           <span className={`q-timer ${secondsLeft <= 15 ? 'q-timer-low' : ''}`}>
             ⏱ {secondsLeft}
+            {questionSeconds > baseSeconds && (
+              <span title="Extra time earned in Typing Practice"> ⌨️+{questionSeconds - baseSeconds}</span>
+            )}
           </span>
         )}
         <span className="q-cat">

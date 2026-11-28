@@ -20,6 +20,7 @@ Comes in two forms that share the same game engine:
 - **Expeditions** 🧭 — trivia side-quests across six worlds (Science Lab, Wild World, Body & Food, Money Matters, We the People, Map Masters) earning **Sparks ⚡** and collectible **stickers** — a separate economy from XP. AI-generated after the daily-quest pool fills, with a curated offline trivia bank so they always start instantly; safety topics are framed as safety knowledge, never instructions
 - **Reading Room** 📖 — eight public-domain classics (Treasure Island, The Call of the Wild, The Wonderful Wizard of Oz, Alice in Wonderland, Tarzan of the Apes, The Adventures of Sherlock Holmes, and both Verne voyages) served chapter by chapter with per-kid progress. Opening a chapter starts brewing a 3-question AI comprehension quiz about *that exact chapter* — finish reading, take the quiz, earn regular XP (which also feeds the reading-category stats). Texts fetch once from Project Gutenberg and cache in the database; one quiz per chapter is shared family-wide. Reading pays nothing by itself — the quiz is the XP gate, so clicking "next" through a book earns zero
 - **Question quality pipeline** — generated questions pass a confused-explanation filter and an **adversarial answer-key audit** (an independent AI pass re-solves every multiple-choice question) before earning a `verified` flag; the serve gate refuses to hand a learner anything unverified. If a bad one still slips through, the challenge button catches it and auto-reports it
+- **Typing Practice** ⌨️ — nine very basic two-handed typing drills (home row first, an on-screen keyboard coloured by hand, a finger hint for every key). Passing one earns **+30 seconds on the next 10 questions** — for kids who run out the clock typing, not thinking. Tops up to 10, never stacks
 - **Family leaderboard** — everyone ranked by XP with levels, streaks, badges, and Sparks
 - **Post-quest standings** — every results screen ends with a compare-and-contrast moment: your rank, the real XP gap to the player just ahead (and behind), and who leads the board
 - **Combine-profiles offer** — a parent can queue a `merge_offer` on a player record (`{source_pid, bonus_xp}`); after their next quest — right below the standings — the kid sees an honest pitch to fold an old profile into this one (its real XP, a reunion bonus, the level they'd land on). Accepting merges XP, stats, badges, mastery, stickers, and history, then retires the old profile
@@ -95,6 +96,7 @@ backend/app/      # FastAPI backend (imports quest/ directly — no duplication)
   voice.py        # Family Phone signaling (WebSocket switchboard for WebRTC)
   mail.py         # Family Mail: private notes between players + parent view
   families.py     # families: codes, parent passwords, the home family
+  typing_tutor.py # Typing Practice drills + the extra-time bonus
   storage.py      # SQLite locally, Postgres via DATABASE_URL in production
 frontend/         # React (Vite) app for Vercel
   src/screens/    # PickPlayer, LinkGoogle, Onboarding, Home, Quest, Summary, Stats,
@@ -181,6 +183,8 @@ The frontend reads `VITE_API_URL` (defaults to `http://localhost:8000`).
 | `POST /api/v1/quests/{id}/report` | flag a question for the game developers |
 | `POST /api/v1/quests/{id}/complete` | streak bonus, badges, difficulty adjustment, history — plus family standings and any pending combine-profiles offer |
 | `POST /api/v1/players/{id}/merge` | accept a pending combine-profiles offer (owner-only) |
+| `GET /api/v1/players/{id}/typing` | Typing Practice lessons (done/unlocked) + bonus questions left |
+| `POST /api/v1/players/{id}/typing/{n}/start` · `/finish` | begin a drill; report `{mistakes}` — a pass grants +30s on the next 10 questions |
 | `GET /api/v1/players/{id}/mail` | Family Mail inbox: everyone in the family with unread counts + last snippet |
 | `GET /api/v1/players/{id}/mail/{other}` | one conversation, oldest first (opening it marks it read) |
 | `POST /api/v1/players/{id}/mail/{other}` | `{text}` send a note (≤500 chars; sender must be at `MAIL_MIN_LEVEL`+; 60/hour) |

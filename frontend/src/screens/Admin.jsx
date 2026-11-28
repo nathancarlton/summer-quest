@@ -62,6 +62,8 @@ function describe(e) {
       return ['🔐', 'Changed their secret password']
     case 'google_linked':
       return ['🔗', `Connected a Google account${d.email ? ` (${d.email})` : ''}`]
+    case 'typing_done':
+      return ['⌨️', `Typing practice: ${d.title || `lesson ${d.lesson}`} — ${d.accuracy}% accurate, ${d.wpm} wpm${d.passed ? ', earned extra time' : ''}`]
     case 'mail_sent':
       return ['✉️', `Sent a message to ${d.to || 'someone'}`]
     case 'logout':

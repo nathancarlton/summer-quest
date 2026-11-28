@@ -130,6 +130,39 @@ GUIDE = [
         ],
     },
     {
+        "title": "⌨️ Typing Practice and the question clock",
+        "items": [
+            {"q": "What is it?",
+             "a": "Nine short typing drills on the home screen, home row first, "
+                  "with an on-screen keyboard coloured by hand and a hint naming "
+                  "the finger for each key. Lessons unlock in order. Built for "
+                  "kids who run out the clock because typing is slow, not "
+                  "thinking."},
+            {"q": "What does a kid earn?",
+             "a": "Passing any lesson (80% accuracy — speed doesn't matter) gives "
+                  "+30 seconds on each of their next 10 questions, in quests, "
+                  "expeditions and reading quizzes alike. The timer shows ⌨️+30 "
+                  "while it's active."},
+            {"q": "Can they stack it up?",
+             "a": "No. Passing again tops the allowance back up to 10 questions; "
+                  "it never goes above 10. To keep the extra time, keep "
+                  "practicing. Repeating an earlier lesson counts."},
+            {"q": "Does a timed-out or wrong question still use one up?",
+             "a": "Yes — one is used per question faced, whatever the result."},
+            {"q": "Could a kid cheat it?",
+             "a": "The cursor only moves on the right key and paste is ignored. "
+                  "The server checks the lesson was started, wasn't finished "
+                  "impossibly fast, and met the accuracy bar — but it can't see "
+                  "keystrokes, so a determined kid with developer tools could "
+                  "fake a result. The prize is 30 seconds, not XP, so that's an "
+                  "accepted limit."},
+            {"q": "Where do I see it?",
+             "a": "Each finished drill shows in the Activity tab with accuracy "
+                  "and words per minute. The base time limit is still "
+                  "QUESTION_SECONDS on Render (default 120)."},
+        ],
+    },
+    {
         "title": "❓ FAQ",
         "items": [
             {"q": "A kid's device suddenly asks for a family code. Why?",
@@ -228,6 +261,18 @@ GUIDE = [
                    "their code + password) → only their kids appear anywhere",
                    "Open each kid's device once to confirm it got past the code "
                    "screen"]},
+            {"q": "Typing Practice (2026-11-28) — what was checked",
+             "a": ["API test, passed: lessons unlock in order; an unstarted, "
+                   "instant or sloppy run earns nothing; a pass grants exactly "
+                   "10 bonus questions; the 11th question is back to the base "
+                   "time; the server honours the longer limit only while bonus "
+                   "is left; resuming a session and CLI sync keep the bonus",
+                   "Browser pass, passed: full lesson typed on a real keyboard "
+                   "event stream, wrong-key hint, result card, home badge, "
+                   "quest timer showing 150 with ⌨️+30",
+                   "NOT tested: a tablet's on-screen keyboard, and whether the "
+                   "drills feel right for an actual 11-year-old — watch one kid "
+                   "do lesson 1"]},
             {"q": "How to test changes locally",
              "a": ["Engine/API tests with AI and network mocked — never call "
                    "MiniMax from dev",

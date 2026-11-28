@@ -125,6 +125,14 @@ export const api = {
     req(`/api/v1/players/${id}/book/${book}/chapter/${ch}/finish`, { method: 'POST' }),
   startReadingQuiz: (id, book, ch) =>
     req(`/api/v1/players/${id}/book/${book}/chapter/${ch}/quiz`, { method: 'POST' }),
+  // Typing Practice — passing a drill earns extra seconds on the clock
+  typing: (id) => req(`/api/v1/players/${id}/typing`),
+  typingStart: (id, n) => req(`/api/v1/players/${id}/typing/${n}/start`, { method: 'POST' }),
+  typingFinish: (id, n, mistakes) =>
+    req(`/api/v1/players/${id}/typing/${n}/finish`, {
+      method: 'POST',
+      body: JSON.stringify({ mistakes }),
+    }),
   // Family Mail
   mailInbox: (id) => req(`/api/v1/players/${id}/mail`),
   mailThread: (id, other) => req(`/api/v1/players/${id}/mail/${other}`),

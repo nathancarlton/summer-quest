@@ -37,7 +37,7 @@ from pydantic import BaseModel, Field
 
 from quest import config
 
-from . import engine, families, guide, mail, security, storage, voice
+from . import engine, families, guide, mail, security, storage, typing_tutor, voice
 
 app = FastAPI(title="Summer Quest API", version="1.1.0")
 app.include_router(voice.router)
@@ -620,6 +620,43 @@ def report_issue(qid: str, body: ReportBody,
     if q and q.get("id"):
         engine.block_question(q["id"], "reported", q.get("question", ""))
     return {"ok": True}
+
+
+# ─── Typing Practice ─────────────────────────────────────────────────────────
+
+@app.get("/api/v1/players/{pid}/typing")
+def typing_overview(pid: str, x_player_token: str = Header(default="")):
+    """Lessons (which are done / unlocked) and how many questions still
+    carry the extra-time bonus."""
+    return typing_tutor.overview(_authed_player(pid, x_player_token))
+
+
+@app.post("/api/v1/players/{pid}/typing/{lesson}/start",
+          dependencies=[Depends(security.rate_limit("typing", 120, 3600))])
+def typing_start(pid: str, lesson: int, x_player_token: str = Header(default="")):
+    p = _authed_player(pid, x_player_token)
+    try:
+        return typing_tutor.start(p, lesson)
+    except IndexError:
+        raise HTTPException(404, "no such lesson")
+    except PermissionError as e:
+        raise HTTPException(403, str(e))
+
+
+class TypingResult(BaseModel):
+    mistakes: int = Field(ge=0, le=100000)
+
+
+@app.post("/api/v1/players/{pid}/typing/{lesson}/finish",
+          dependencies=[Depends(security.rate_limit("typing", 120, 3600))])
+def typing_finish(pid: str, lesson: int, body: TypingResult,
+                  x_player_token: str = Header(default="")):
+    """Passing a drill earns extra seconds on the next ten questions."""
+    p = _authed_player(pid, x_player_token)
+    try:
+        return typing_tutor.finish(p, lesson, body.mistakes)
+    except ValueError as e:
+        raise HTTPException(409, str(e))
 
 
 # ─── Family Mail ─────────────────────────────────────────────────────────────

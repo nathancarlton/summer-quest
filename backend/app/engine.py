@@ -20,7 +20,7 @@ from datetime import date, datetime, timedelta, timezone
 
 from quest import ai, bank, config, expeditions, profile as profile_mod
 
-from . import books, families, mail, security, storage
+from . import books, families, mail, security, storage, typing_tutor
 
 POOL_TARGET = 2    # ready-made themed quest sessions to keep queued per player
 EXPOOL_TARGET = 2  # ready-made expeditions queued per player (brewed AFTER quests)
@@ -123,6 +123,8 @@ def _normalize(p):
     p.setdefault("sparks", 0)
     p.setdefault("stickers", {})
     p.setdefault("active_quest", None)
+    # Typing Practice: questions that still get extra seconds on the clock.
+    p.setdefault("time_bonus_left", 0)
     p.setdefault("subtopics", {})
     # Reading Room: per book, chapters finished + which chapters were quizzed.
     p.setdefault("reading", {})
@@ -729,7 +731,7 @@ def start_expedition(p, topic=None):
     # unfinished session of any kind resumes instead.
     active = active_quest(p)
     if active:
-        return _resume_payload(active)
+        return _resume_payload(active, p)
     if topic is not None and topic not in expeditions.TOPICS:
         raise KeyError(topic)
     blocked = blocked_ids()
@@ -789,7 +791,7 @@ def start_expedition(p, topic=None):
         "correct_so_far": 0,
         "resumed": False,
         "ai_graded": bool(config.MINIMAX_API_KEY),
-        "question_seconds": config.QUESTION_SECONDS,
+        **_clock(p),
     }
 
 
@@ -797,6 +799,20 @@ def start_expedition(p, topic=None):
 
 def _quest_key(qid):
     return f"quest:{qid}"
+
+
+def question_seconds_for(p):
+    """This player's clock for their NEXT question: the base limit, plus the
+    Typing Practice bonus while they have bonus questions left."""
+    bonus = typing_tutor.BONUS_SECONDS if p.get("time_bonus_left", 0) > 0 else 0
+    return config.QUESTION_SECONDS + bonus
+
+
+def _clock(p):
+    """Timer fields for a session-start payload."""
+    return {"question_seconds": question_seconds_for(p),
+            "base_seconds": config.QUESTION_SECONDS,
+            "bonus_left": int(p.get("time_bonus_left", 0))}
 
 
 def get_quest(qid):
@@ -814,7 +830,7 @@ def active_quest(p):
     return get_quest(qid)
 
 
-def _resume_payload(quest):
+def _resume_payload(quest, p):
     """Re-enter an in-flight session at the first unanswered question. The
     current question's clock restarts (closing the tab shouldn't auto-fail
     the question a kid was reading), but answered ones are locked in."""
@@ -828,7 +844,7 @@ def _resume_payload(quest):
         "correct_so_far": quest["correct_count"],
         "resumed": True,
         "ai_graded": bool(config.MINIMAX_API_KEY),
-        "question_seconds": config.QUESTION_SECONDS,
+        **_clock(p),
     }
     if quest.get("kind") == "expedition":
         label, emoji, _ = expeditions.TOPICS[quest["topic"]]
@@ -844,7 +860,7 @@ def start_quest(p, local_date=None):
     # Unfinished session (of either kind)? You finish it — no fresh starts.
     active = active_quest(p)
     if active:
-        return _resume_payload(active)
+        return _resume_payload(active, p)
 
     today = _client_date(local_date)
     streak_continued = _update_streak(p, today)
@@ -876,7 +892,7 @@ def start_quest(p, local_date=None):
         "correct_so_far": 0,
         "resumed": False,
         "ai_graded": bool(config.MINIMAX_API_KEY),
-        "question_seconds": config.QUESTION_SECONDS,
+        **_clock(p),
     }
 
 
@@ -921,12 +937,17 @@ def answer_question(quest, answer, timed_out=False, player=None):
     is_boss = (quest.get("kind", "quest") == "quest"
                and i == len(quest["questions"]) - 1)
 
+    p = player or get_player(quest["player_id"])
     if not timed_out and quest.get("q_started_at"):
         elapsed = (
             datetime.now(timezone.utc)
             - datetime.fromisoformat(quest["q_started_at"])
         ).total_seconds()
-        timed_out = elapsed > config.QUESTION_SECONDS + TIMEOUT_GRACE_SECONDS
+        timed_out = elapsed > question_seconds_for(p) + TIMEOUT_GRACE_SECONDS
+    # One bonus question is used up per question faced, right or wrong. No
+    # extra write: the player is saved below on every answer anyway.
+    if p.get("time_bonus_left", 0) > 0:
+        p["time_bonus_left"] -= 1
 
     if timed_out:
         correct, feedback = False, TIMEOUT_FEEDBACK
@@ -938,7 +959,6 @@ def answer_question(quest, answer, timed_out=False, player=None):
     else:
         xp = config.XP_PER_CORRECT * (config.XP_BOSS_MULTIPLIER if is_boss else 1)
 
-    p = player or get_player(quest["player_id"])
     if correct:
         quest["correct_count"] += 1
         quest["xp_gained"] += xp
@@ -973,6 +993,9 @@ def answer_question(quest, answer, timed_out=False, player=None):
         "explanation": q.get("explanation", ""),
         "index": i,
         "remaining": len(quest["questions"]) - len(quest["results"]),
+        # The clock for the NEXT question (the typing bonus may have run out).
+        "next_seconds": question_seconds_for(p),
+        "bonus_left": int(p.get("time_bonus_left", 0)),
     }
 
 
@@ -1278,7 +1301,7 @@ def start_reading_quiz(p, book, chapter):
     Same session machinery as quests: resume-forced, timed, challengeable."""
     active = active_quest(p)
     if active:
-        return _resume_payload(active)
+        return _resume_payload(active, p)
     if book not in books.BOOKS:
         raise KeyError(book)
     qs = storage.get_json(_quiz_key(book, chapter))
@@ -1328,7 +1351,7 @@ def start_reading_quiz(p, book, chapter):
         "correct_so_far": 0,
         "resumed": False,
         "ai_graded": bool(config.MINIMAX_API_KEY),
-        "question_seconds": config.QUESTION_SECONDS,
+        **_clock(p),
     }
 
 
@@ -1682,6 +1705,7 @@ def ingest_cli_progress(profile, session_summary):
     if existing:
         for k in ("secret_hash", "secret_hint", "auth_gen", "active_quest",
                   "google_sub", "google_email", "family_id",
+                  "time_bonus_left", "typing",
                   "sparks", "stickers", "expedition_wanted", "last_seen"):
             if k in existing and k not in profile:
                 profile[k] = existing[k]

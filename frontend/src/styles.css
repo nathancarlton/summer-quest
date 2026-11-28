@@ -1368,3 +1368,121 @@ select {
 .guide details ul {
   padding-left: 20px;
 }
+
+/* ─── Typing Practice ─── */
+.type-line {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 1.5rem;
+  letter-spacing: 0.04em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 14px;
+  border-radius: 12px;
+  border: 2px solid var(--border);
+  background: var(--btn-bg);
+  text-align: left;
+}
+
+.type-wrong {
+  border-color: var(--bad);
+}
+
+.type-done {
+  color: var(--muted);
+}
+
+.type-next {
+  background: var(--accent);
+  color: white;
+  border-radius: 4px;
+}
+
+.type-hint {
+  font-weight: 700;
+  margin: 0;
+  min-height: 1.4em;
+}
+
+/* Present and focusable (so tablets raise a keyboard) but out of sight. */
+.type-input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  pointer-events: none;
+}
+
+.kb {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  user-select: none;
+}
+
+.kb-row {
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+}
+
+.kb-key {
+  flex: 1;
+  max-width: 34px;
+  text-align: center;
+  padding: 6px 0;
+  border-radius: 7px;
+  border: 2px solid var(--border);
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--ink);
+}
+
+.kb-left {
+  background: rgba(59, 130, 246, 0.16);
+}
+
+.kb-right {
+  background: rgba(245, 158, 11, 0.2);
+}
+
+.kb-new {
+  border-color: var(--ink);
+}
+
+.kb-bump {
+  text-decoration: underline;
+}
+
+.kb-next {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+  transform: scale(1.12);
+}
+
+.kb-space {
+  max-width: 55%;
+  flex: 1;
+  background: var(--btn-bg);
+}
+
+.kb-space.kb-next {
+  background: var(--accent);
+}
+
+.kb-legend {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 4px;
+}
+
+.kb-legend .kb-key {
+  max-width: none;
+  flex: 0 0 auto;
+  padding: 3px 10px;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
