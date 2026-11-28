@@ -42,6 +42,12 @@ export default function Home({ player, active, onStart, onExpedition, onLibrary,
       <p className="tagline">Level up your brain. 15 minutes a day.</p>
       <div className="card welcome">
         <h2>Welcome back, {player.name}! 👋</h2>
+        <div className="who-row">
+          <button className="link" onClick={onSwitch}>
+            Not {player.name}? Switch player
+          </button>
+          <SoundToggle />
+        </div>
         <Hud player={player} />
         <div className="stack">
           {active === null ? (
@@ -104,13 +110,9 @@ export default function Home({ player, active, onStart, onExpedition, onLibrary,
           </button>
         </div>
       </div>
-      <button className="link" onClick={onSwitch}>
-        Not {player.name}? Switch player
-      </button>
       <div className="foot-row">
         <ThemePicker />
         <FontPicker />
-        <SoundToggle />
         <AiDot />
       </div>
     </div>

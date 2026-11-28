@@ -61,6 +61,9 @@ What's new for players and parents, newest first. Summer Quest is a daily
 
 - **"Tap the Google button below" now really is above the button.** The
   hint used to appear underneath it.
+- **Tidier home screen on phones.** "Switch player" and the sound switch now
+  sit right under your welcome, and the theme and font pickers no longer
+  run off the edge of the screen.
 
 ## November 27, 2026
 

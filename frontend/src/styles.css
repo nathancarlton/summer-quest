@@ -360,7 +360,12 @@ body {
 .foot-row {
   display: flex;
   align-items: center;
-  gap: 16px;
+  justify-content: center;
+  /* Themes + fonts (+ sound on the picker) don't fit one line on a phone:
+     wrap onto a second centered line instead of running off both edges. */
+  flex-wrap: wrap;
+  max-width: 100%;
+  gap: 10px 16px;
 }
 
 .ai-dot {
@@ -1584,4 +1589,14 @@ select {
 
 .notes li {
   margin: 4px 0;
+}
+
+/* Home: "Not you? Switch player" + the sound switch, right under the welcome. */
+.who-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: -6px;
 }
