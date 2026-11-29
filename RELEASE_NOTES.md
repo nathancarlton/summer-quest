@@ -52,7 +52,7 @@ What's new for players and parents, newest first. Summer Quest is a daily
 ### Boss battles
 
 - **A bigger entrance.** Before every boss question the screen now says "GET
-  READY!" while the boss grows into view. Three seconds later the words
+  READY!" while the boss comes charging toward you. Two seconds later the words
   flip to "THE BOSS APPROACHES…" and the fight is on.
 
 ### Learn music

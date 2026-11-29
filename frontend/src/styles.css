@@ -548,10 +548,11 @@ textarea:focus {
   line-height: 1;
 }
 
-/* 3s from nothing to full size — starting the moment "GET READY!" shows —
-   landing exactly where the stomp begins. */
+/* 2s from small-but-visible to full size, landing exactly where the stomp
+   begins. It starts at 20%, not 0: the boss has to be SEEN coming from the
+   very first frame "GET READY!" is on screen. */
 .boss-skull.boss-ready {
-  animation: boss-grow 3s linear both;
+  animation: boss-grow 2s linear both;
 }
 
 .boss-skull.boss-here {
@@ -559,7 +560,7 @@ textarea:focus {
 }
 
 @keyframes boss-grow {
-  from { transform: scale(0) rotate(-3deg); }
+  from { transform: scale(0.2) rotate(-3deg); }
   to { transform: scale(1) rotate(-3deg); }
 }
 

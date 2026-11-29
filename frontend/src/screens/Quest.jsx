@@ -8,13 +8,13 @@ import { CATEGORY_LABELS, CHEERS, ENCOURAGE, pick } from '../constants.js'
 // Anticipation interstitial before the boss question (the last question of a
 // daily quest or a music lesson): size up the run so far, then unleash the
 // boss. It plays out in two beats:
-//   ready  (0–3s)  "GET READY!" while the boss grows from nothing to full
-//                  size in the spot kept for it
-//   here   (3s on) the words flip to "THE BOSS APPROACHES…" and the boss
+//   ready  (0–2s)  "GET READY!" with the boss already in sight and coming
+//                  closer — small at first, full size by the end
+//   here   (2s on) the words flip to "THE BOSS APPROACHES…" and the boss
 //                  stomps in place, as it always has
 // Everything else on the card — the hype line, the stats, the fight button —
 // is unchanged and available throughout.
-const BOSS_READY_MS = 3000 // also the length of the grow (boss-grow in styles.css)
+const BOSS_READY_MS = 2000 // also the length of the grow (boss-grow in styles.css)
 
 function BossIntro({ correctSoFar, total, onReady }) {
   const [phase, setPhase] = useState('ready')

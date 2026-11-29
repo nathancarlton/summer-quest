@@ -843,15 +843,16 @@ GUIDE = [
                    "NOT checked: on a real iPhone, and chapter quizzes "
                    "specifically (they share the same code path)"]},
             {"q": "Boss intro animation (2026-11-29) — what was checked",
-             "a": ["Browser test, timed, passed: “GET READY!” shows while the "
-                   "boss grows from 0% to 100% over 3 s; at 3 s the words "
+             "a": ["Browser test, timed, passed: “GET READY!” shows with the "
+                   "boss visible from the first frame (20% size) and growing "
+                   "to 100% over 2 s; at 2 s the words "
                    "flip to “THE BOSS APPROACHES…” and the boss stomps as "
                    "before; nothing on the card shifts position; the fight "
                    "button works throughout, as before; the question clock "
                    "only starts after it's tapped",
                    "Applies to every boss: daily quests and music lessons",
                    "NOT checked: how it feels on a real phone. The timing is "
-                   "BOSS_READY_MS in Quest.jsx (and the 3s in boss-grow, "
+                   "BOSS_READY_MS in Quest.jsx (and the 2s in boss-grow, "
                    "styles.css)"]},
             {"q": "Home link after a break (2026-11-29) — what was checked",
              "a": ["Emulated-iPhone test, passed: with the server taking 20 "
