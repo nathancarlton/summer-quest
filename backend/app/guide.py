@@ -579,6 +579,21 @@ GUIDE = [
                    "Worth knowing: every deploy restarts the backend for a "
                    "few seconds. A kid mid-question may see one failed tap; "
                    "trying again works."]},
+            {"q": "“I tapped Home and nothing happened.”",
+             "a": ["Fixed 2026-11-29. The free backend goes to sleep after "
+                   "about 15 quiet minutes and takes 10–30 seconds to wake. "
+                   "Home (and every Back link that leads home) used to wait "
+                   "for the server before moving, so after a break it looked "
+                   "dead. Kids were NOT signed out — a player's sign-in "
+                   "doesn't expire with time.",
+                   "Now it goes home immediately. The main quest button shows "
+                   "“…” until the server answers; everything else on the "
+                   "screen is usable.",
+                   "If the server says the sign-in really has ended (signed "
+                   "out, password reset), Home goes to the sign-in screen "
+                   "instead of a stale home.",
+                   "The first tap that needs the server after a long break "
+                   "will still be slow — that's the free plan waking up."]},
             {"q": "A kid's device suddenly asks for a family code. Why?",
              "a": "The device was signed out when families went live, or the "
                   "family code was replaced, or it's a new device/browser. Type "
@@ -838,6 +853,14 @@ GUIDE = [
                    "NOT checked: how it feels on a real phone, or whether six "
                    "seconds is too long the tenth time. The two timings are "
                    "BOSS_READY_MS and BOSS_ARRIVE_MS in Quest.jsx"]},
+            {"q": "Home link after a break (2026-11-29) — what was checked",
+             "a": ["Emulated-iPhone test, passed: with the server taking 20 "
+                   "seconds to answer, Home showed the home screen in 0.1 "
+                   "seconds and the quest button filled in when the server "
+                   "replied; with the sign-in ended, Home went to the sign-in "
+                   "screen and cleared the saved sign-in; with no connection, "
+                   "Home still showed the home screen",
+                   "NOT checked: against the real sleeping Render backend"]},
             {"q": "How to test changes locally",
              "a": ["Engine/API tests with AI and network mocked — never call "
                    "MiniMax from dev",

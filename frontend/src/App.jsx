@@ -300,14 +300,42 @@ export default function App() {
     setScreen('summary')
   }
 
+  // Go home NOW, then refresh in the background. It used to wait for the
+  // server first — and after a quiet hour the free backend is asleep and
+  // takes up to half a minute to answer, so the Home link looked dead.
+  // While the refresh is out, the main button shows its "…" placeholder
+  // (active = null) rather than guessing start-vs-resume. If the server
+  // says the sign-in has ended, go back to the sign-in screen.
   const goHome = async () => {
+    const before = active
+    setActive(null)
+    setScreen('home')
     try {
       const p = await api.getPlayer(player.id) // refresh XP/badges
       setPlayer(p)
       rememberFamily(p)
       refreshActive(p)
-    } catch { /* keep the copy we have */ }
-    setScreen('home')
+    } catch (e) {
+      if (e.status === 401 || e.status === 404) {
+        signedOut()
+        return
+      }
+      setActive(before || { active: false }) // offline: keep the copy we have
+    }
+  }
+
+  // The server no longer accepts this device's sign-in (signed out
+  // elsewhere, password reset, profile removed): back to "who's playing?".
+  const signedOut = () => {
+    localStorage.removeItem(STORED_ID)
+    setToken(null)
+    setPlayer(null)
+    setQuest(null)
+    setScreen('loading')
+    showPicker().catch((err) => {
+      setError(err.message)
+      setScreen('error')
+    })
   }
 
   const switchPlayer = async () => {

@@ -111,6 +111,11 @@ What's new for players and parents, newest first. Summer Quest is a daily
 
 ### Fixes
 
+- **"Home" works straight away.** After the game had been left alone for a
+  while, tapping Home could seem to do nothing for up to half a minute. It
+  now goes home at once. And if you've been signed out, it takes you to the
+  sign-in screen.
+
 - **No more getting stuck on "Finish".** If the connection hiccuped right as
   you finished a quest or lesson, the game could say "quest not found" and
   refuse to move on. Your points were always saved; now the game picks up
