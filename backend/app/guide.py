@@ -437,13 +437,20 @@ GUIDE = [
                    "The answer choices are shuffled every time, so position "
                    "can't be memorized."]},
             {"q": "What's in it so far?",
-             "a": "One unit, “Musical terms & definitions”: 15 questions in "
-                  "three lessons. Lesson 1 — pitch, melody, harmony, octave. "
-                  "Lesson 2 — key, transpose, duration, dynamics. Lesson 3 — "
-                  "arrangement, contrast, tension, mood. Bosses are questions "
-                  "5, 10 and 15. The terms are ones any musician knows; the "
-                  "MIDI and studio terms from the class notes are for later "
-                  "units."},
+             "a": ["30 questions in six lessons; the boss is every fifth "
+                   "question (5, 10, 15, 20, 25, 30).",
+                   "Musical terms & definitions — Lesson 1: pitch, melody, "
+                   "harmony, octave. Lesson 2: key, transpose, duration, "
+                   "dynamics. Lesson 3: arrangement, contrast, tension, mood.",
+                   "Arrangement & structure — Lesson 4: intro, chorus, verse, "
+                   "bridge; boss on arrangement.",
+                   "MIDI & electronic music — Lesson 5: what MIDI stands for, "
+                   "MIDI as instructions not sound, velocity, modulation.",
+                   "Analog & digital — Lesson 6: analog, digital, audio "
+                   "interface, DAW; boss on where analog becomes digital.",
+                   "Still to write, from the class notes: music for TV "
+                   "(sting, edit points, purpose, endings without "
+                   "resolution), genre and style, and musical recipes."]},
             {"q": "What does it pay?",
              "a": "XP, like a quest: 10 per right answer, 20 for the boss — "
                   "but each question pays only the FIRST time it's answered "

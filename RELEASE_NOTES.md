@@ -62,7 +62,10 @@ What's new for players and parents, newest first. Summer Quest is a daily
 - **Keep going or stop.** After each lesson, choose to carry on or head back
   to camp. Get four of five right to move on to the next lesson.
 - **First up: musical terms** every musician knows — pitch, melody, harmony,
-  octave, key and more. Three lessons so far, with more to come.
+  octave, key and more.
+- **Three new music lessons:** how songs are put together (intro, verse,
+  chorus, bridge), how computers are told what to play (MIDI, velocity,
+  modulation), and analog versus digital sound. Six lessons in all so far.
 
 ### Easier sign-in
 
