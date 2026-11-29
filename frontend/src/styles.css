@@ -548,12 +548,9 @@ textarea:focus {
   line-height: 1;
 }
 
+/* 3s from nothing to full size — starting the moment "GET READY!" shows —
+   landing exactly where the stomp begins. */
 .boss-skull.boss-ready {
-  visibility: hidden;
-}
-
-/* 3s from nothing to full size, landing exactly where the stomp begins. */
-.boss-skull.boss-arrive {
   animation: boss-grow 3s linear both;
 }
 
@@ -578,7 +575,7 @@ textarea:focus {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .boss-skull.boss-arrive,
+  .boss-skull.boss-ready,
   .boss-skull.boss-here,
   .boss-flip {
     animation: none;

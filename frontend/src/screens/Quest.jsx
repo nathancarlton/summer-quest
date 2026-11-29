@@ -7,25 +7,20 @@ import { CATEGORY_LABELS, CHEERS, ENCOURAGE, pick } from '../constants.js'
 
 // Anticipation interstitial before the boss question (the last question of a
 // daily quest or a music lesson): size up the run so far, then unleash the
-// boss. It plays out in three beats:
-//   ready  (0–3s)  an empty space where the boss will stand + "GET READY!"
-//   arrive (3–6s)  the words flip to "THE BOSS APPROACHES…" and the boss
-//                  grows from nothing to full size
-//   here   (6s on) the boss stomps in place, as it always has
+// boss. It plays out in two beats:
+//   ready  (0–3s)  "GET READY!" while the boss grows from nothing to full
+//                  size in the spot kept for it
+//   here   (3s on) the words flip to "THE BOSS APPROACHES…" and the boss
+//                  stomps in place, as it always has
 // Everything else on the card — the hype line, the stats, the fight button —
 // is unchanged and available throughout.
-const BOSS_READY_MS = 3000
-const BOSS_ARRIVE_MS = 3000
+const BOSS_READY_MS = 3000 // also the length of the grow (boss-grow in styles.css)
 
 function BossIntro({ correctSoFar, total, onReady }) {
   const [phase, setPhase] = useState('ready')
   useEffect(() => {
-    const t1 = setTimeout(() => setPhase('arrive'), BOSS_READY_MS)
-    const t2 = setTimeout(() => setPhase('here'), BOSS_READY_MS + BOSS_ARRIVE_MS)
-    return () => {
-      clearTimeout(t1)
-      clearTimeout(t2)
-    }
+    const t = setTimeout(() => setPhase('here'), BOSS_READY_MS)
+    return () => clearTimeout(t)
   }, [])
   const answered = total - 1
   const pct = answered ? correctSoFar / answered : 0
@@ -42,7 +37,7 @@ function BossIntro({ correctSoFar, total, onReady }) {
     <div className="card boss-card">
       {/* The slot keeps its size in every phase, so nothing below it moves. */}
       <div className="boss-slot">
-        <div className={`boss-skull boss-${phase}`} aria-hidden={phase === 'ready'}>👹</div>
+        <div className={`boss-skull boss-${phase}`}>👹</div>
       </div>
       {/* key = a fresh element per wording, which replays the flip. */}
       <h2 key={phase === 'ready' ? 'ready' : 'boss'} className="boss-title boss-flip">
