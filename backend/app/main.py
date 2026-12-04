@@ -62,7 +62,10 @@ async def global_rate_limit(request: Request, call_next):
     if request.method != "OPTIONS":  # never throttle CORS preflights
         try:
             security.limiter.check(
-                f"global:{security.client_ip(request)}", 240, 60
+                # Per network address. Sized for a school: a whole class
+                # (or two) shares ONE address, and each student sends a
+                # request per answer.
+                f"global:{security.client_ip(request)}", 1200, 60
             )
         except HTTPException as e:
             return JSONResponse(status_code=e.status_code,
@@ -84,8 +87,17 @@ def _player_or_404(pid):
     return p
 
 
-def _authed_player(pid, token):
+MUSIC_ONLY_MESSAGE = "This account is for music lessons — use the music page"
+
+
+def _authed_player(pid, token, music_ok=False):
     """Load the player, enforcing the token once they have a secret set.
+    MUSIC STUDENTS ARE REFUSED BY DEFAULT: an account made on the music page
+    (`music_only`) may only reach endpoints that pass music_ok=True — its
+    own profile, music lessons, and answering them. Everything else (quests
+    and anything that spends AI credits, the leaderboard, messages, the
+    phone) is closed to it, which is also what keeps classmates from seeing
+    each other. A new endpoint is closed to them unless it opts in.
     Secret-less players (CLI imports, pre-auth profiles) pass through — the
     web app forces them to create a secret at login. One player read + one
     token read; the generation check runs against the already-loaded player
@@ -96,6 +108,8 @@ def _authed_player(pid, token):
         if not rec or rec.get("pid") != pid \
                 or rec.get("gen") != p.get("auth_gen", 0):
             raise HTTPException(401, "login required")
+    if p.get("music_only") and not music_ok:
+        raise HTTPException(403, MUSIC_ONLY_MESSAGE)
     return p
 
 
@@ -105,14 +119,18 @@ def _authed_quest(qid, token):
     quest = engine.get_quest(qid)
     if quest is None:
         raise HTTPException(404, "quest not found (already completed?)")
-    player = _authed_player(quest["player_id"], token)
+    # A music student can only ever own music sessions, so answering,
+    # reporting and finishing "a session" is open to them.
+    player = _authed_player(quest["player_id"], token, music_ok=True)
     return quest, player
 
 
-def _token_player(token):
+def _token_player(token, music_ok=False):
     p = engine.player_for_token(token)
     if p is None:
         raise HTTPException(401, "login required")
+    if p.get("music_only") and not music_ok:
+        raise HTTPException(403, MUSIC_ONLY_MESSAGE)
     return p
 
 
@@ -308,7 +326,7 @@ def link_google(pid: str, body: GoogleLinkBody, request: Request,
 def logout(pid: str, x_player_token: str = Header(default="")):
     """Signing out ends the session in the parent view and kills this
     device's token; other devices stay signed in."""
-    p = _authed_player(pid, x_player_token)
+    p = _authed_player(pid, x_player_token, music_ok=True)
     engine.revoke_token(x_player_token)
     engine.log_activity(p, "logout")
     return {"ok": True}
@@ -358,6 +376,8 @@ def set_secret(pid: str, body: SecretBody,
         tp = engine.player_for_token(x_player_token)
         if not tp or tp["id"] != pid:
             raise HTTPException(401, "login required to change your secret")
+    if p.get("music_only"):
+        raise HTTPException(403, MUSIC_ONLY_MESSAGE)  # Google is their only way in
     engine.set_secret(p, body.secret, body.hint)
     engine.log_activity(p, "secret_changed" if existing else "secret_created")
     return {"token": engine.issue_token(p), "player": engine.public_player(p)}
@@ -418,7 +438,7 @@ def update_prefs(pid: str, body: PrefsBody,
 
 @app.get("/api/v1/players/{pid}")
 def get_player(pid: str, x_player_token: str = Header(default="")):
-    p = _authed_player(pid, x_player_token)
+    p = _authed_player(pid, x_player_token, music_ok=True)
     # Opening the app is the earliest signal a quest is coming — start brewing
     # AI questions now so even the FIRST quest of the day can be fresh.
     engine.refill_pool_in_background(p)
@@ -486,6 +506,11 @@ def expedition_topics():
     ]
 
 
+class MusicStart(BaseModel):
+    lesson: Optional[int] = Field(default=None, ge=1, le=500)  # 1-based; None = next
+    classroom: bool = False
+
+
 class ExpeditionStart(BaseModel):
     topic: Optional[str] = None  # None = surprise me
 
@@ -502,13 +527,64 @@ def start_expedition(pid: str,
         raise HTTPException(422, "unknown expedition topic")
 
 
+# Music lessons are hand-written (no AI cost) and a class starts them from
+# one school address, so this gets its own roomy limit — not the 30/hour
+# that guards the AI-backed session starts.
 @app.post("/api/v1/players/{pid}/music",
-          dependencies=[Depends(security.rate_limit("start", 30, 3600))])
-def start_music(pid: str, x_player_token: str = Header(default="")):
-    """Learning Music: the next five questions of the fixed curriculum
-    (multiple choice; the fifth is the boss)."""
-    p = _authed_player(pid, x_player_token)
-    return engine.start_music(p)
+          dependencies=[Depends(security.rate_limit("music", 3000, 3600))])
+def start_music(pid: str, body: MusicStart = Body(default=MusicStart()),
+                x_player_token: str = Header(default="")):
+    """Learning Music: five questions of the fixed curriculum (multiple
+    choice; the fifth is the boss). No body = the next lesson (the home
+    screen). The music page names a `lesson` — any lesson that's open can
+    be taken again — and sets `classroom`, where finishing a lesson opens
+    the next whatever the score."""
+    p = _authed_player(pid, x_player_token, music_ok=True)
+    try:
+        return engine.start_music(p, body.lesson, body.classroom)
+    except IndexError:
+        raise HTTPException(404, "no such lesson")
+    except PermissionError as e:
+        raise HTTPException(403, str(e))
+
+
+@app.get("/api/v1/players/{pid}/music/lessons")
+def music_lessons(pid: str, x_player_token: str = Header(default="")):
+    """Every lesson in order: what it covers, whether it's open yet, best
+    score and tries — plus any lesson left unfinished."""
+    return engine.music_lessons(_authed_player(pid, x_player_token, music_ok=True))
+
+
+def _music_domain_ok(email):
+    """MUSIC_ALLOWED_DOMAINS (comma-separated, e.g. "myschool.org") limits
+    who the music page will create an account for. Blank = any Google
+    account."""
+    allowed = [d.strip().lower().lstrip("@")
+               for d in os.getenv("MUSIC_ALLOWED_DOMAINS", "").split(",") if d.strip()]
+    return not allowed or email.lower().rsplit("@", 1)[-1] in allowed
+
+
+@app.post("/api/v1/music/signin",
+          dependencies=[Depends(security.rate_limit("musicsignin", 600, 3600))])
+def music_signin(body: GoogleBody, request: Request):
+    """The music page's only way in: Sign in with Google. A Google account
+    already connected to a player signs in as that player. A new one gets a
+    music-student account on the spot — no family code, no password — which
+    can do music lessons and nothing else."""
+    ident = security.verify_google_credential(body.credential)
+    p = engine.player_for_google(ident["sub"])
+    created = False
+    if p is None:
+        if not _music_domain_ok(ident.get("email", "")):
+            raise HTTPException(
+                403, "Music lessons are for students of this class — "
+                     "sign in with your school Google account")
+        security.limiter.check(f"musicnew:{security.client_ip(request)}", 300, 3600)
+        p = engine.create_music_student(ident)
+        created = True
+    engine.log_activity(p, "login", {"method": "google", "where": "music page"})
+    return {"token": engine.issue_token(p), "player": engine.public_player(p),
+            "created": created}
 
 
 # ─── Reading Room ────────────────────────────────────────────────────────────
@@ -608,7 +684,7 @@ def complete_quest(qid: str, x_player_token: str = Header(default="")):
             if again:
                 return again
             raise HTTPException(404, "quest not found (already completed?)")
-        player = _authed_player(quest["player_id"], x_player_token)
+        player = _authed_player(quest["player_id"], x_player_token, music_ok=True)
         try:
             summary = engine.complete_quest(quest, player)
         except ValueError as e:

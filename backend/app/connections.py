@@ -117,7 +117,8 @@ def _drop(pair):
 
 def _real(fid):
     """Only real families connect — never an unplaced player's family of one."""
-    return bool(fid) and not str(fid).startswith("solo:") and families.get(fid) is not None
+    return (bool(fid) and not str(fid).startswith("solo:")
+            and families.get(fid) is not None and not families.is_music(fid))
 
 
 def status(fid, other):
@@ -198,7 +199,7 @@ def overview(fid):
     """Every OTHER family by name, with where things stand between us."""
     rows = []
     for fam in families.all_families():
-        if fam["id"] == fid:
+        if fam["id"] == fid or fam.get("music"):  # the music class isn't a family to connect with
             continue
         st = status(fid, fam["id"])
         rec = _all().get(_pair(fid, fam["id"])) or {}

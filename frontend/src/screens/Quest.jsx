@@ -58,7 +58,7 @@ function BossIntro({ correctSoFar, total, onReady }) {
 // The game loop from session.py: ask -> grade -> reveal -> next. Daily quests
 // end in a double-XP boss battle; expeditions are 5 trivia questions paying
 // Sparks (⚡) instead of XP.
-export default function Quest({ quest, onFinish, onExit }) {
+export default function Quest({ quest, onFinish, onExit, allowChallenge = true }) {
   // Resumed sessions re-enter at the first unanswered question, with the
   // earlier score intact — closing the browser doesn't reset anything.
   const [index, setIndex] = useState(quest.answered || 0)
@@ -324,7 +324,7 @@ export default function Quest({ quest, onFinish, onExit }) {
                 </div>
                 {result.feedback && <p className="result-feedback">{result.feedback}</p>}
 
-                {!result.correct && (
+                {!result.correct && allowChallenge && (
                   <div className="appeal-zone">
                     {challenge === null && (
                       <button className="btn appeal-btn" onClick={challengeRuling}>

@@ -85,6 +85,10 @@ export default function App() {
       if (savedId) {
         try {
           const p = await api.getPlayer(savedId) // sends the stored token
+          if (p.music_only) {
+            toMusicPage()
+            return
+          }
           setPlayer(p)
           rememberFamily(p)
           refreshActive(p)
@@ -170,7 +174,19 @@ export default function App() {
     setScreen(entry.has_secret ? 'login' : 'createSecret')
   }
 
+  // An account made on the music page can only do music lessons — the server
+  // refuses it everything else — so send it to its own page.
+  const toMusicPage = () => {
+    localStorage.removeItem(STORED_ID)
+    setToken(null)
+    window.location.replace('/music/')
+  }
+
   const onAuthed = (token, p) => {
+    if (p.music_only) {
+      toMusicPage()
+      return
+    }
     setToken(token)
     localStorage.setItem(STORED_ID, p.id)
     setPlayer(p)

@@ -77,6 +77,9 @@ async def voice_ws(ws: WebSocket, token: str = ""):
     if player is None:
         await ws.close(code=4401)
         return
+    if player.get("music_only"):  # music students: lessons only
+        await ws.close(code=4403)
+        return
     if not unlocked(player):
         await ws.close(code=4403)
         return

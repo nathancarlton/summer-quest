@@ -16,6 +16,8 @@ services:
         sync: false # your Vercel URL once you have it
       - key: GOOGLE_CLIENT_ID
         sync: false # optional: enables "Sign in with Google" (also set VITE_GOOGLE_CLIENT_ID on Vercel)
+      - key: MUSIC_ALLOWED_DOMAINS
+        sync: false # optional: email domains allowed to sign up on /music (blank = any Google account)
       - key: RESEND_API_KEY
         sync: false # optional: with EMAIL_FROM, switches on invitation emails (resend.com)
       - key: EMAIL_FROM

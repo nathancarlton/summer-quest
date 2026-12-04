@@ -150,6 +150,18 @@ Not commitments; a place so good ideas stop living in chat scrollback.
   (progress = lessons completed; ids gate the once-only XP). It pays XP but
   must not touch `totals`/categories/streak/difficulty — music is not an
   MCA category — and its questions are never generated or blocklisted.
+- **Music students are default-deny** (`/music`, `frontend/src/MusicApp.jsx`,
+  `POST /api/v1/music/signin`). An account created there is `music_only`
+  and lives in the automatic music-class family (`families.music_id()`).
+  `_authed_player` / `_token_player` REFUSE `music_only` players unless the
+  endpoint passes `music_ok=True` — only their profile, music lessons and
+  answering/finishing/reporting a session do. Never opt an endpoint in that
+  spends AI credits or shows other players: sign-up is open to any Google
+  account (or `MUSIC_ALLOWED_DOMAINS`), and classmates must not see each
+  other. The page keeps its sign-in under its own storage key
+  (`useTokenKey`). "Classroom" sessions unlock the next lesson on
+  completion; the home-screen button keeps PASS_MARK. A class shares one
+  IP — keep music endpoints off the tight per-IP limits.
 - **Finishing a session must be safe to ask twice.** `complete` deletes the
   quest record, so the endpoint keeps the summary on the player
   (`engine.remember_summary` / `replay_summary`) and returns it to a repeat

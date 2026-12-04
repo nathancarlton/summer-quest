@@ -3,6 +3,17 @@
 What's new for players and parents, newest first. Summer Quest is a daily
 15-minute learning game for incoming 6th graders.
 
+## December 4, 2026
+
+### For music classes
+
+- **A page just for music students.** Go to the music page, sign in with
+  your Google account, and you're straight into the first lesson. No codes
+  or passwords.
+- **All your lessons in one list.** Pause or finish a lesson and you'll see
+  every lesson, with your best score. Lessons open in order as you finish
+  them, and you can take any lesson again to beat your score.
+
 ## November 28, 2026
 
 ### Families

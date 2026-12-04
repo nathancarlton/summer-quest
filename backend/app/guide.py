@@ -475,6 +475,129 @@ GUIDE = [
         ],
     },
     {
+        "title": "🎓 The music students' page (/music)",
+        "items": [
+            {"q": "What is it and where is it?",
+             "a": "A separate front door for a music class: the web app's "
+                  "address followed by /music (for example "
+                  "yourapp.vercel.app/music). It shows a welcome and one "
+                  "button — Sign in with Google. No family code, no password, "
+                  "no way to create one."},
+            {"q": "What happens when a student signs in?",
+             "a": ["A Google account the game hasn't seen gets a music-student "
+                   "account on the spot, named with the student's first name, "
+                   "and goes straight into lesson 1.",
+                   "A returning student lands on the lesson list — or back in "
+                   "a lesson they left unfinished.",
+                   "A Google account already connected to a game player (your "
+                   "own kids) signs in as that player and can use the page "
+                   "too."]},
+            {"q": "What are the rules on this page?",
+             "a": ["Pausing or finishing a lesson shows the list of all "
+                   "lessons, with the best score for each.",
+                   "Lessons open in order: finishing a lesson — with ANY "
+                   "score — opens the next.",
+                   "Any open lesson can be taken again, even after 5 of 5. "
+                   "The best score is kept.",
+                   "One lesson at a time: an unfinished lesson has to be "
+                   "finished before picking another.",
+                   "The home screen's “Begin Learning Music” button still "
+                   "uses its own rule (4 of 5 to move on). Say if you want "
+                   "the two to match."]},
+            {"q": "What can a music student NOT do?",
+             "a": "Anything else. The server refuses a music-student account "
+                  "quests, expeditions, the Reading Room, typing, the "
+                  "leaderboard, messages, the phone and challenges — so it "
+                  "can't spend AI credits, and classmates never see each "
+                  "other. If one signs in to the main game, it's sent back "
+                  "to /music. Reporting a question still works."},
+            {"q": "How do I see the class?",
+             "a": "Parent Zone → I'm the developer → Viewing: “Music "
+                  "students”. Activity shows each lesson started and "
+                  "finished with its score; the Family tab lists the "
+                  "students. Only you can see it — that family has no usable "
+                  "family code and isn't offered to other families to "
+                  "connect with."},
+            {"q": "Can I limit it to my school's accounts?",
+             "a": "Yes. On Render set MUSIC_ALLOWED_DOMAINS to the school's "
+                  "email domain (for example myschool.org; several separated "
+                  "by commas). Then only those Google accounts can create a "
+                  "music-student account. Left blank, ANY Google account "
+                  "that finds the page can — it costs you no AI credits, but "
+                  "it does create an account."},
+            {"q": "Will a whole class on school wifi work?",
+             "a": ["A class shares one internet address, and the game limits "
+                   "requests per address. The music page's limits are sized "
+                   "for that: 600 sign-ins and 3,000 lesson starts an hour, "
+                   "and 1,200 requests a minute overall (raised from 240 for "
+                   "everyone). A test of 35 students doing two lessons each "
+                   "from one address passed.",
+                   "The first student of the day waits 10–30 seconds while "
+                   "the free backend wakes up. Open the page yourself a "
+                   "minute before class."]},
+        ],
+    },
+    {
+        "title": "🏫 What to ask a school's IT team to allow",
+        "items": [
+            {"text": "For the music page as it is built today. “Allow” means "
+                     "not blocked by the school's web filter, on port 443 "
+                     "(ordinary secure web traffic)."},
+            {"q": "Must allow — 3 addresses",
+             "a": ["1. The web app's address — your Vercel address today, or "
+                   "your own domain once you have one. Students type this.",
+                   "2. summer-quest-api-ebns.onrender.com — the game's "
+                   "server. Students never see it, but every answer goes "
+                   "there.",
+                   "3. accounts.google.com — Sign in with Google. A school "
+                   "that uses Google accounts already allows it."]},
+            {"q": "Nice to have — 2 addresses",
+             "a": "fonts.googleapis.com and fonts.gstatic.com, for the "
+                  "lettering. If they're blocked the page still works, with "
+                  "plainer letters."},
+            {"q": "Not needed from the school at all",
+             "a": "The database (Supabase), the AI service (MiniMax) and "
+                  "email (Resend). Only the game's server talks to those, "
+                  "from outside the school."},
+            {"q": "The part that isn't a web address",
+             "a": ["If students sign in with SCHOOL Google accounts, the "
+                   "school's Google administrator usually has to approve "
+                   "this app first. Google Workspace for Education blocks "
+                   "student accounts (under 18) from signing in to outside "
+                   "apps the admin hasn't allowed. Ask IT to allow the app "
+                   "by its Google client ID — the same value as "
+                   "GOOGLE_CLIENT_ID on Render — for “Sign in with Google” "
+                   "only. A blocked student sees a message with a "
+                   "“request access” option, and the admin gets the request.",
+                   "The admin has an easier switch too: allow under-18 users "
+                   "into any app that asks ONLY for basic sign-in details. "
+                   "This app is one of those. Source: Google Admin Help, "
+                   "“Manage access to unconfigured third-party apps for users "
+                   "designated as under 18” (checked December 2026).",
+                   "The app asks Google only for the basics (name and email "
+                   "to recognise the student). No Drive, Gmail or contacts.",
+                   "Personal Gmail accounts need no approval."]},
+            {"q": "Could it be fewer addresses?",
+             "a": "Yes — two of ours could become one. The web app can pass "
+                  "requests through to the server itself, so the school "
+                  "would allow only your web address plus Google. It's a "
+                  "small change that hasn't been made; ask for it if IT "
+                  "prefers a shorter list."},
+            {"q": "If you move to your own domain",
+             "a": "Address 1 changes to the new domain, and it must be "
+                  "added to the Google client's allowed origins and to "
+                  "CORS_ORIGINS on Render (see “Using your own domain”)."},
+            {"q": "Checked how?",
+             "a": "A browser run of the music page recorded every address it "
+                  "contacted: the web app, the server, accounts.google.com "
+                  "and the two font addresses — nothing else. Google's own "
+                  "sign-in window may load further Google addresses "
+                  "(gstatic.com, googleusercontent.com); that part couldn't "
+                  "be observed here because the test used a stand-in for "
+                  "Google."},
+        ],
+    },
+    {
         "title": "⌨️ Typing Practice and the question clock",
         "items": [
             {"q": "What is it?",
@@ -869,6 +992,27 @@ GUIDE = [
                    "screen and cleared the saved sign-in; with no connection, "
                    "Home still showed the home screen",
                    "NOT checked: against the real sleeping Render backend"]},
+            {"q": "Music students' page (2026-12-04) — what was checked",
+             "a": ["API test with a stand-in for Google, passed: a new Google "
+                   "account becomes a music student; lessons are locked in "
+                   "order; finishing with 0 of 5 still opens the next; any "
+                   "open lesson can be retaken and the best score is kept; "
+                   "an unfinished lesson resumes; music students are refused "
+                   "13 other endpoints, the phone and challenges; classmates "
+                   "can't see each other; the class isn't reachable by "
+                   "family code or offered for connecting; the school-domain "
+                   "lock works; the home-screen rule (4 of 5) is unchanged",
+                   "35 students doing two lessons each from one address, "
+                   "with the real limits on: no one refused",
+                   "Emulated-iPhone run, passed: only a Google button on the "
+                   "sign-in screen; straight into lesson 1; pause shows the "
+                   "list; finishing unlocks lesson 2; retake; reload resumes; "
+                   "the main game doesn't share the sign-in; a music account "
+                   "signing in to the main game is sent to /music; sign out",
+                   "NOT tested: the real Google button and a real school "
+                   "Google account (needs your live client ID and the "
+                   "school's approval); the page on Vercel at /music; a real "
+                   "class at once on the real server"]},
             {"q": "How to test changes locally",
              "a": ["Engine/API tests with AI and network mocked — never call "
                    "MiniMax from dev",

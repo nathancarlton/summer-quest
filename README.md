@@ -21,6 +21,7 @@ Comes in two forms that share the same game engine:
 - **Reading Room** 📖 — eight public-domain classics (Treasure Island, The Call of the Wild, The Wonderful Wizard of Oz, Alice in Wonderland, Tarzan of the Apes, The Adventures of Sherlock Holmes, and both Verne voyages) served chapter by chapter with per-kid progress. Opening a chapter starts brewing a 3-question AI comprehension quiz about *that exact chapter* — finish reading, take the quiz, earn regular XP (which also feeds the reading-category stats). Texts fetch once from Project Gutenberg and cache in the database; one quiz per chapter is shared family-wide. Reading pays nothing by itself — the quiz is the XP gate, so clicking "next" through a book earns zero
 - **Question quality pipeline** — generated questions pass a confused-explanation filter and an **adversarial answer-key audit** (an independent AI pass re-solves every multiple-choice question) before earning a `verified` flag; the serve gate refuses to hand a learner anything unverified. If a bad one still slips through, the challenge button catches it and auto-reports it
 - **Learning Music** 🎵 — a fixed, hand-written curriculum served five multiple-choice questions at a time; the fifth is always a boss. After each five the learner chooses to keep going or head home. 4 of 5 moves on; each question pays XP once. Starts with "Musical terms & definitions" (15 questions, `quest/music.py`)
+- **Music students' page** 🎓 — `/music`: a separate entry for a music class. Google sign-in only; a new account becomes a *music-only* student who goes straight to lesson 1, then a list of all lessons. Lessons open in order on completion (any score) and can be retaken. Music-only accounts are refused everything but music lessons. Optional `MUSIC_ALLOWED_DOMAINS` limits sign-up to a school's domain
 - **Typing Practice** ⌨️ — nine very basic two-handed typing drills (home row first, an on-screen keyboard coloured by hand, a finger hint for every key). Passing one earns **+30 seconds on the next 10 questions** — for kids who run out the clock typing, not thinking. Tops up to 10, never stacks
 - **Connected families** 🤝 — two families' kids can message and call each other once one parent invites and the other accepts (multi-select both ways; either can disconnect). Nothing else is shared. Kids get an "Ask your adult" button, usable once a day. Parents can add a **family photo** (camera roll or camera; shrunk in the browser) and an optional contact email
 - **Two leaderboard rankings** — by XP (how much you've played) or by accuracy (how often you're right: 9/10 ties with 900/1000; needs 10 answers). Connected families' kids appear on each other's board
@@ -70,6 +71,7 @@ First run asks for the learner's name and creates their profile (one profile per
 | `MINIMAX_MODEL` | `MiniMax-M3` | Any MiniMax chat model |
 | `SYNC_URL` | blank | Backend base URL for CLI sync. Blank = sync disabled. |
 | `SYNC_TOKEN` | blank | The **developer key**: CLI sync, creating families, and a Parent Zone view across every family (see [Families](#families)) |
+| `MUSIC_ALLOWED_DOMAINS` | blank | Backend only: comma-separated email domains allowed to create a music-student account on `/music` (blank = any Google account) |
 | `RESEND_API_KEY` / `EMAIL_FROM` | blank | Backend only: switch on invitation emails via [Resend](https://resend.com) (needs a verified domain). Blank = the app sends no email |
 | `PUBLIC_APP_URL` | blank | Backend only: the web app's address, for links in emails (falls back to the first `CORS_ORIGINS` entry) |
 | `GOOGLE_CLIENT_ID` | blank | Backend only: OAuth client ID that turns on "Sign in with Google" (see [Google sign-in](#google-sign-in-optional)) |
@@ -184,7 +186,9 @@ The frontend reads `VITE_API_URL` (defaults to `http://localhost:8000`).
 | `GET /api/v1/players/{id}/history` | completed-session summaries |
 | `POST /api/v1/players/{id}/prefs` | add/refresh one favorite (server whitelists the catalog) |
 | `POST /api/v1/players/{id}/quest` | start today's quest (`{local_date}`) — returns questions **without answers**; returns the in-flight session instead if one is unfinished |
-| `POST /api/v1/players/{id}/music` | start the next five questions of the music curriculum (resumes an unfinished session instead) |
+| `POST /api/v1/players/{id}/music` | start five questions of the music curriculum (resumes an unfinished session instead). Optional `{lesson, classroom}`: a specific open lesson; `classroom` opens the next lesson on completion whatever the score |
+| `GET /api/v1/players/{id}/music/lessons` | every lesson in order: open/completed, best score, tries, any unfinished lesson |
+| `POST /api/v1/music/signin` | the music page's sign-in: `{credential}` (Google ID token) → token; creates a music-only student for a new Google account |
 | `POST /api/v1/players/{id}/expedition` | start a trivia expedition (`{topic}`, omit for random) |
 | `GET /api/v1/expeditions` | the six expedition topics |
 | `POST /api/v1/quests/{id}/answer` | grade the next answer server-side (MiniMax grades written ones; server also enforces the per-question time limit) |

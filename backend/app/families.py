@@ -103,7 +103,7 @@ def by_code(code):
     if not code:
         return None
     fam = get(storage.get_json(_code_key(code)))
-    if fam is None or fam.get("code") != code:
+    if fam is None or fam.get("code") != code or fam.get("music"):
         return None
     return fam
 
@@ -169,6 +169,47 @@ UNASSIGNED = "unassigned"
 
 def is_unassigned(player):
     return player.get("family_id") == UNASSIGNED
+
+
+# ─── The music class ─────────────────────────────────────────────────────────
+# Students who arrive through the music page (/music, Google sign-in only)
+# live in one automatic family, so their teacher — the developer — can see
+# the class in the Parent Zone. It is NOT a family in the social sense: its
+# players are `music_only` and the API refuses them everything but music
+# lessons, so classmates never see each other. It has no usable family code
+# and never appears in other families' Connect lists.
+
+MUSIC_KEY = "meta:music_family"
+_music_id = None
+
+
+def music_id():
+    global _music_id
+    if _music_id:
+        return _music_id
+    with _lock:
+        if _music_id:
+            return _music_id
+        fid = storage.get_json(MUSIC_KEY)
+        if not fid or storage.get_json(_key(fid)) is None:
+            fam = {
+                "id": uuid.uuid4().hex[:12],
+                "name": "Music students",
+                "music": True,
+                "code": _new_code(),  # kept for shape; by_code never resolves it
+                "parent_gen": 0,
+                "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            }
+            _save(fam)
+            storage.set_json(MUSIC_KEY, fam["id"])
+            fid = fam["id"]
+        _music_id = fid
+        return fid
+
+
+def is_music(fid):
+    fam = get(fid)
+    return bool(fam and fam.get("music"))
 
 
 def family_of(player):

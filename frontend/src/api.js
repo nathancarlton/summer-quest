@@ -4,12 +4,22 @@ const BASE = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/
 // page that uses it); blank hides the Google button entirely.
 export const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || ''
 
-let TOKEN = localStorage.getItem('sq_token') || ''
+// Where this page keeps its sign-in. The game uses 'sq_token'; the music
+// page (/music) calls useTokenKey('sq_music_token') first, so a music
+// student signing in never replaces a game player's sign-in on a shared
+// device (and the other way round).
+let TOKEN_KEY = 'sq_token'
+let TOKEN = localStorage.getItem(TOKEN_KEY) || ''
+
+export function useTokenKey(key) {
+  TOKEN_KEY = key
+  TOKEN = localStorage.getItem(key) || ''
+}
 
 export function setToken(t) {
   TOKEN = t || ''
-  if (t) localStorage.setItem('sq_token', t)
-  else localStorage.removeItem('sq_token')
+  if (t) localStorage.setItem(TOKEN_KEY, t)
+  else localStorage.removeItem(TOKEN_KEY)
 }
 
 // The family code this device belongs to — typed once, then remembered. It's
@@ -119,6 +129,16 @@ export const api = {
     }),
   // Learning Music: the next five questions of the fixed curriculum.
   startMusic: (id) => req(`/api/v1/players/${id}/music`, { method: 'POST' }),
+  // The music page (/music): Google is the only way in; lessons are chosen
+  // from a list and unlock in order on completion ("classroom" rules).
+  musicSignIn: (credential) =>
+    req('/api/v1/music/signin', { method: 'POST', body: JSON.stringify({ credential }) }),
+  musicLessons: (id) => req(`/api/v1/players/${id}/music/lessons`),
+  startMusicLesson: (id, lesson) =>
+    req(`/api/v1/players/${id}/music`, {
+      method: 'POST',
+      body: JSON.stringify({ lesson, classroom: true }),
+    }),
   startExpedition: (id, topic) =>
     req(`/api/v1/players/${id}/expedition`, {
       method: 'POST',

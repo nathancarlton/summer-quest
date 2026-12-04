@@ -665,8 +665,8 @@ def refill_pool_in_background(p):
     kid plays. No-op without an API key, if a worker for this player is
     already running, or if there's nothing to do."""
     pid = p["id"]
-    if not config.MINIMAX_API_KEY:
-        return
+    if not config.MINIMAX_API_KEY or p.get("music_only"):
+        return  # music students never play quests — brew nothing for them
     with _refill_lock:
         if pid in _refilling or not _background_work_pending(pid):
             return
@@ -853,6 +853,7 @@ def _music_state(p):
     m = p.setdefault("music", {})
     m.setdefault("set", 0)       # index of the next set to learn
     m.setdefault("earned", [])   # question ids whose XP has been paid
+    m.setdefault("lessons", {})  # per lesson: {"best", "last", "tries"}
     return m
 
 
@@ -877,16 +878,62 @@ def music_progress(p):
             "finished_all": done >= music_mod.total_sets()}
 
 
-def start_music(p):
-    """The next set of five in the curriculum (or, once it's all done, a
-    random set to review — which pays nothing new)."""
+def music_lessons(p):
+    """Every lesson in order, for the music page's lesson list: what it
+    covers, whether it's open to this player yet, and how they've done.
+    A lesson is open once every lesson before it has been completed."""
+    state = _music_state(p)
+    quest = active_quest(p)
+    rows = []
+    for i, entry in enumerate(music_mod.all_sets()):
+        rec = state["lessons"].get(str(i), {})
+        rows.append({
+            "n": i + 1,
+            "unit": entry["unit"],
+            "terms": [q["term"] for q in entry["questions"] if not q.get("boss")],
+            "questions": len(entry["questions"]),
+            "completed": i < state["set"],
+            "unlocked": i <= state["set"],
+            "best": rec.get("best"),
+            "last": rec.get("last"),
+            "tries": rec.get("tries", 0),
+        })
+    return {
+        "lessons": rows,
+        "active": ({"lesson": quest["set"] + 1, "answered": len(quest["results"]),
+                    "total": len(quest["questions"])}
+                   if quest and quest.get("kind") == "music" else None),
+        "busy_elsewhere": bool(quest and quest.get("kind") != "music"),
+    }
+
+
+def start_music(p, lesson=None, classroom=False):
+    """Five questions of the curriculum.
+
+    Home-screen button (no `lesson`): the next lesson — or, once all are
+    done, a random one to review.
+    Music page (`lesson` = 1-based number): that lesson, as long as it's
+    open (every earlier lesson completed). Any open lesson can be taken
+    again, whatever the score was. PermissionError if it's still locked,
+    IndexError if there's no such lesson.
+
+    `classroom` sessions (the music page) open the next lesson on
+    COMPLETION, whatever the score; home-screen sessions need PASS_MARK."""
     active = active_quest(p)
     if active:
         return _resume_payload(active, p)
     state = _music_state(p)
-    review = state["set"] >= music_mod.total_sets()
-    set_index = (random.randrange(music_mod.total_sets()) if review
-                 else state["set"])
+    total = music_mod.total_sets()
+    if lesson is not None:
+        set_index = int(lesson) - 1
+        if not 0 <= set_index < total:
+            raise IndexError("no such lesson")
+        if set_index > state["set"]:
+            raise PermissionError("finish the lessons before this one first")
+        review = set_index < state["set"]
+    else:
+        review = state["set"] >= total
+        set_index = random.randrange(total) if review else state["set"]
     entry, qs = music_mod.serve(set_index)
     now = datetime.now(timezone.utc).isoformat()
     quest = {
@@ -894,6 +941,7 @@ def start_music(p):
         "kind": "music",
         "set": set_index,
         "review": review,
+        "classroom": bool(classroom),
         "player_id": p["id"],
         "questions": qs,
         "results": [],
@@ -921,14 +969,20 @@ def start_music(p):
 
 
 def _complete_music(quest, player=None):
-    """Passed (PASS_MARK of 5) -> the next set unlocks; otherwise the same
-    set comes round again. Then the kid chooses: keep going, or home."""
+    """Finishing the lesson at the front of a player's progress opens the
+    next one: with PASS_MARK right from the home screen, or simply by
+    completing it on the music page (`classroom`). A lesson taken again
+    never moves progress. Each try is recorded for the lesson list."""
     p = player or get_player(quest["player_id"])
     state = _music_state(p)
     review = quest.get("review", False)
     passed = quest["correct_count"] >= music_mod.PASS_MARK
-    if passed and not review and quest["set"] == state["set"]:
+    if (passed or quest.get("classroom")) and not review and quest["set"] == state["set"]:
         state["set"] += 1
+    rec = state["lessons"].setdefault(str(quest["set"]), {"tries": 0})
+    rec["tries"] = rec.get("tries", 0) + 1
+    rec["last"] = quest["correct_count"]
+    rec["best"] = max(rec.get("best") or 0, quest["correct_count"])
     p["active_quest"] = None
     save_player(p)
 
@@ -955,6 +1009,23 @@ def _complete_music(quest, player=None):
         "music": info,
         "player": public_player(p),
     }
+
+
+def create_music_student(ident):
+    """A new player made by the music page's Google sign-in. `music_only`:
+    the API lets them do music lessons and nothing else (no quests, so no AI
+    spend; no leaderboard, messages or phone, so classmates never see each
+    other). They sit in the automatic music-class family so the teacher can
+    see the class in the Parent Zone. Nothing is brewed for them."""
+    name = " ".join(str(ident.get("name") or "").split())[:40] \
+        or (ident.get("email") or "Student").split("@")[0][:40]
+    p = profile_mod._default(name)
+    p["family_id"] = families.music_id()
+    p["music_only"] = True
+    save_player(p)
+    link_google(p, ident)
+    log_activity(p, "joined", {"name": name, "via": "music page"})
+    return p
 
 
 # ─── The quest lifecycle: start → answer × n → complete ─────────────────────
@@ -1683,6 +1754,11 @@ def challenge_answer(quest, index, player=None):
     if not config.MINIMAX_API_KEY:
         return {"overturned": False, "unavailable": True,
                 "message": "The appeals judge is offline right now — ask a grown-up to check this one."}
+    if (player or {}).get("music_only"):
+        # Appeals call the AI; the music page is open to any student with a
+        # Google account, so it doesn't get to spend that. Reporting works.
+        return {"overturned": False, "unavailable": True,
+                "message": "Challenges aren't available in music lessons — use Report to tell your teacher."}
 
     q = quest["questions"][index]
     # Multiple choice is graded by letter match in code, so no grader can have
@@ -1921,7 +1997,7 @@ def ingest_cli_progress(profile, session_summary):
         for k in ("secret_hash", "secret_hint", "auth_gen", "active_quest",
                   "google_sub", "google_email", "family_id",
                   "time_bonus_left", "typing", "asked_connect_at", "music",
-                  "last_done",
+                  "last_done", "music_only",
                   "sparks", "stickers", "expedition_wanted", "last_seen"):
             if k in existing and k not in profile:
                 profile[k] = existing[k]
