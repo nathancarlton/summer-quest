@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { api, setToken } from './api.js'
+import { api, API_HOST, GOOGLE_CLIENT_ID, setToken } from './api.js'
 import { stopMusic } from './audio.js'
 import GoogleButton, { googleEnabled } from './GoogleButton.jsx'
 import Quest from './screens/Quest.jsx'
@@ -11,6 +11,71 @@ import Quest from './screens/Quest.jsx'
 //
 // Screens: loading -> signin -> quest <-> lessons
 const STORED_ID = 'sq_music_player'
+
+// Shown on the sign-in screen, before anyone is signed in: what a teacher,
+// parent or student should ask the school's IT team for when the page or
+// the Google button is blocked at school. The addresses and the Google
+// client ID are filled in from this very deployment. (The client ID is
+// public by design — it is in every page that shows a Google button.)
+function ItHelp() {
+  const [copied, setCopied] = useState(false)
+  const site = window.location.host
+  const lines = [
+    'Please allow our class to use this music quiz site.',
+    '',
+    '1) Allow these web addresses (HTTPS, port 443):',
+    `   - ${site}`,
+    `   - ${API_HOST}`,
+    '   - accounts.google.com',
+    '   Optional, for fonts only: fonts.googleapis.com, fonts.gstatic.com',
+    '',
+    '2) If students sign in with school Google accounts, allow them to use',
+    '   "Sign in with Google" for this app in the Google Admin console',
+    '   (Security > API controls > App access control).',
+    `   Google client ID: ${GOOGLE_CLIENT_ID || '(ask the teacher)'}`,
+    '   The app asks only for basic sign-in details (name and email).',
+    '   It does not ask for Drive, Gmail, Classroom or contacts.',
+  ]
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(lines.join('\n'))
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2500)
+    } catch { /* no clipboard access: the text below can be selected by hand */ }
+  }
+  return (
+    <details className="card it-help">
+      <summary>🏫 Can't get in at school? What to ask your IT team</summary>
+      <p>
+        School networks often block new sites, and school Google accounts often can't sign
+        in to a new app until the school allows it. Teachers, parents and students can send
+        this to the school's IT team:
+      </p>
+      <div className="label">1. Allow these web addresses</div>
+      <ul>
+        <li><code>{site}</code> — this site</li>
+        <li><code>{API_HOST}</code> — where answers are checked</li>
+        <li><code>accounts.google.com</code> — Sign in with Google</li>
+      </ul>
+      <p className="muted">
+        Optional, for the lettering only: <code>fonts.googleapis.com</code> and{' '}
+        <code>fonts.gstatic.com</code>.
+      </p>
+      <div className="label">2. Allow “Sign in with Google” for this app</div>
+      <ul>
+        <li>Only needed for <strong>school</strong> Google accounts. Personal Gmail accounts work as they are.</li>
+        <li>
+          In the Google Admin console, allow this app for students. Its Google client ID is:
+          <code className="it-id">{GOOGLE_CLIENT_ID || '(ask your teacher)'}</code>
+        </li>
+        <li>It asks only for basic sign-in details — name and email. No Drive, Gmail, Classroom or contacts.</li>
+      </ul>
+      <button type="button" className="btn" onClick={copy}>
+        {copied ? '✅ Copied' : '📋 Copy this as a message for IT'}
+      </button>
+    </details>
+  )
+}
 
 export default function MusicApp() {
   const [screen, setScreen] = useState('loading')
@@ -159,6 +224,7 @@ export default function MusicApp() {
           )}
           {error && <p className="error">{error}</p>}
         </div>
+        <ItHelp />
         <p className="foot-links">
           <a href="/about.html" target="_blank" rel="noopener">About</a>
           <a href="/privacy.html" target="_blank" rel="noopener">Privacy</a>

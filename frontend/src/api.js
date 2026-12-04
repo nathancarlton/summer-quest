@@ -1,5 +1,14 @@
 // Thin fetch wrapper around the Summer Quest API, with bearer-token auth.
 const BASE = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/$/, '')
+// The game server's host name — shown on the music page's "what to ask your
+// IT team" list, since a school filter has to allow it.
+export const API_HOST = (() => {
+  try {
+    return new URL(BASE).host
+  } catch {
+    return BASE
+  }
+})()
 // "Sign in with Google" OAuth client id — public by nature (it's in every
 // page that uses it); blank hides the Google button entirely.
 export const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || ''

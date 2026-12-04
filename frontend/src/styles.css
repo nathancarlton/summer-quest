@@ -1861,3 +1861,34 @@ select {
 .lesson-result {
   border: 2px solid var(--accent);
 }
+
+/* Music page: the "what to ask your IT team" FAQ on the sign-in screen. */
+.it-help {
+  text-align: left;
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.it-help summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.it-help ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.it-help li {
+  margin: 4px 0;
+}
+
+.it-help code {
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.it-id {
+  display: block;
+  margin-top: 4px;
+}

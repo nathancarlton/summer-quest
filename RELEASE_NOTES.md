@@ -14,6 +14,9 @@ What's new for players and parents, newest first. Summer Quest is a daily
   every lesson, with your best score. Lessons open in order as you finish
   them, and you can take any lesson again to beat your score.
 
+- **Blocked at school?** The music sign-in page now explains what to ask
+  your school's IT team for, with a ready-made message to copy and send.
+
 ## November 28, 2026
 
 ### Families

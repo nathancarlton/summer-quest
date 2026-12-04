@@ -577,6 +577,27 @@ GUIDE = [
                    "The app asks Google only for the basics (name and email "
                    "to recognise the student). No Drive, Gmail or contacts.",
                    "Personal Gmail accounts need no approval."]},
+            {"q": "Where do teachers, parents and students find this list?",
+             "a": "On the music page's sign-in screen, before signing in: "
+                  "“Can't get in at school? What to ask your IT team”. It "
+                  "fills in this site's own address, the server's address "
+                  "and the Google client ID, and has a button that copies "
+                  "the whole request as a message to send to IT. If the "
+                  "school blocks the site itself, they can't read it there "
+                  "— send them the message yourself."},
+            {"q": "Is it safe to show the Google client ID publicly?",
+             "a": ["Yes. A client ID is public by design: it is already in "
+                   "the code of every page that shows a Google button, and "
+                   "in the address of Google's sign-in window. It identifies "
+                   "the app; it doesn't unlock anything.",
+                   "What stops someone else using it is Google's list of "
+                   "allowed web addresses for the client (“Authorized "
+                   "JavaScript origins”): the button only works on your "
+                   "site. Keep that list to your own addresses.",
+                   "The thing that must stay secret is a client SECRET. "
+                   "This app doesn't use one for sign-in, and none is in the "
+                   "code or on the page. Never paste one into a chat or the "
+                   "repo."]},
             {"q": "Could it be fewer addresses?",
              "a": "Yes — two of ours could become one. The web app can pass "
                   "requests through to the server itself, so the school "
