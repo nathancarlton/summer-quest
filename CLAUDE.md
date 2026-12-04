@@ -192,6 +192,15 @@ Not commitments; a place so good ideas stop living in chat scrollback.
   fact; grader feedback must never mention the answer on file. If MiniMax
   keeps fumbling these, the lever is the generation prompt: stop asking for
   learner-invented content and keep short answers determinate.
+- **The stored order of choices is never the served order.** Every MC
+  question goes through `bank.rotate_answers()` at the moment it is served
+  (engine `_finalize`, expeditions, chapter quizzes, `music.serve`, the CLI)
+  — a standing rule, not a one-time clean-up: authors, human and AI, put the
+  right answer in habitual spots. It returns copies (never mutate the bank
+  or a pool), spreads the right answer across letters within a session,
+  remaps "Option B"-style mentions, and leaves alone questions whose text
+  points at choices by bare letter. A NEW way of serving questions must call
+  it too. Never reshuffle a session already in progress.
 - **Never generate questions client-side or ship answers to the browser**;
   grading, auth, and rate limits live server-side. Favorites stay impersonal
   (things, never people). New AI question paths must go through the

@@ -1371,6 +1371,126 @@ def _mc_from_numbers(correct, distractors):
     return options, letters[choices.index(correct)]
 
 
+# ─── Answer rotation ─────────────────────────────────────────────────────────
+# Where the right answer sits must tell a learner nothing. Authors (human and
+# AI) have habits — in this file's own pack 44% of answers were B and 11% D —
+# and a kid who notices stops reading the other choices. So the stored order
+# is never the served order: EVERY time questions go out, in every kind of
+# session, their choices are dealt afresh by rotate_answers().
+
+# "Option B", "choice C", "the answer is D" and "(C)" in a question or
+# explanation point at a choice by letter; they are rewritten to follow it.
+_LETTER_REF = re.compile(
+    r"(?P<lead>\b(?:[Oo]ptions?|[Cc]hoices?|[Ll]etters?|[Aa]nswers?(?:\s+is)?)\s+)(?P<a>[A-D])\b"
+    r"|\((?P<b>[A-D])\)"
+)
+# Other ways text can point at a choice can't be rewritten safely, so a
+# question that uses one keeps its written order:
+#   a bare B, C or D after a joining word — "'P' repeats in B and 'S' in C";
+#   a label at the start of a phrase — "C) 120 meters".
+# A letter that is part of a name is NOT a pointer and doesn't count:
+# "Hose B", "vitamin D", "Washington, D.C.".
+_BARE_LETTER = re.compile(
+    r"(?:\b(?:in|and|or|nor|is|are|not|both|either|neither|than|versus|vs\.?)\s+|[;:]\s*)"
+    r"[B-D]\b(?!\.[A-Za-z])"
+    r"|(?:^|[\s(])[A-D]\)"
+)
+# Choices that only make sense where they stand.
+_POSITIONAL = re.compile(r"(?i)\b(?:all|none|both|neither|any|either) of (?:the|these)\b"
+                         r"|\b[A-D] (?:and|or|nor|&) [A-D]\b")
+
+
+def _remap_letters(text, mapping):
+    def swap(m):
+        if m.group("a"):
+            return m.group("lead") + mapping.get(m.group("a"), m.group("a"))
+        return "(" + mapping.get(m.group("b"), m.group("b")) + ")"
+    return _LETTER_REF.sub(swap, text)
+
+
+def _can_rotate(q):
+    if q.get("type") != "mc" or not q.get("options"):
+        return False
+    letters = "ABCD"[:len(q["options"])]
+    if len(letters) < 2 or str(q.get("answer", "")).strip().upper()[:1] not in letters:
+        return False
+    for field in ("question", "explanation", "passage"):
+        if _BARE_LETTER.search(_LETTER_REF.sub("", str(q.get(field) or ""))):
+            return False
+    return True
+
+
+def rotate_answers(questions, rng=random):
+    """Fresh copies of `questions` with every multiple-choice question's
+    choices dealt into a new order and its answer letter (and any "Option
+    B"-style mention) following along. Call it each time questions are
+    served — never store the result back.
+
+    Across the set the right answer is spread over the letters: positions
+    are drawn at random, but never the same letter three times running and
+    no letter far more often than the others. A choice like "All of the
+    above" stays last; a question whose text points at choices by bare
+    letter is left exactly as written. Question ids don't depend on the
+    choices, so mastery and the blocklist are unaffected."""
+    n_mc = sum(1 for q in questions if q.get("type") == "mc" and q.get("options"))
+    cap = -(-n_mc // 4) + 1  # ceil(n/4) + 1 per letter
+    # The answer slot of every question, as far as it's known: fixed for the
+    # ones that keep their order, None for those still to be dealt. Runs are
+    # judged against both, so a fixed question can't complete a run either.
+    slots = []
+    for q in questions:
+        fixed = (q.get("type") == "mc" and q.get("options") and not _can_rotate(q))
+        slots.append("ABCD".find(str(q.get("answer", "")).strip().upper()[:1])
+                     if fixed else None)
+
+    def makes_run(i, slot):
+        trial = slots[:i] + [slot] + slots[i + 1:]
+        return any(trial[k] is not None and trial[k] == trial[k + 1] == trial[k + 2]
+                   for k in range(max(0, i - 2), min(len(trial) - 2, i + 1)))
+
+    out, counts = [], {}
+    for k in slots:  # questions that keep their order count toward the spread
+        if k is not None and k >= 0:
+            counts[k] = counts.get(k, 0) + 1
+    for i, q in enumerate(questions):
+        if not _can_rotate(q):
+            out.append(q)
+            continue
+        texts = [_OPT_PREFIX.sub("", str(o)).strip() for o in q["options"]]
+        correct = texts["ABCD".index(str(q["answer"]).strip().upper()[:1])]
+        pinned = len(texts) - 1 if _POSITIONAL.search(texts[-1]) else None
+        if any(_POSITIONAL.search(t) for t in texts[:-1]):
+            slots[i] = texts.index(correct)  # "Both A and B" in the middle: leave it be
+            out.append(q)
+            continue
+        movable = [k for k in range(len(texts)) if k != pinned]
+        if pinned is not None and correct == texts[pinned]:
+            slot = pinned
+        else:
+            no_run = [k for k in movable if not makes_run(i, k)]
+            ok = [k for k in no_run if counts.get(k, 0) < cap]
+            slot = rng.choice(ok or no_run or movable)
+        rest = [t for k, t in enumerate(texts) if k != pinned and t != correct]
+        rng.shuffle(rest)
+        new = [None] * len(texts)
+        if pinned is not None:
+            new[pinned] = texts[pinned]
+        new[slot] = correct
+        fill = iter(rest)
+        new = [t if t is not None else next(fill) for t in new]
+        mapping = {"ABCD"[k]: "ABCD"[new.index(t)] for k, t in enumerate(texts)}
+        counts[slot] = counts.get(slot, 0) + 1
+        slots[i] = slot
+        fresh = dict(q)
+        fresh["options"] = [f"{'ABCD'[k]}. {t}" for k, t in enumerate(new)]
+        fresh["answer"] = "ABCD"[slot]
+        for field in ("question", "explanation"):
+            if fresh.get(field):
+                fresh[field] = _remap_letters(str(fresh[field]), mapping)
+        out.append(fresh)
+    return out
+
+
 def personalized(prefs):
     """Build a couple of MC questions woven around the kid's favorites.
 

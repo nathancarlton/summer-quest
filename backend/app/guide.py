@@ -745,6 +745,30 @@ GUIDE = [
                    "instead of a stale home.",
                    "The first tap that needs the server after a long break "
                    "will still be slow — that's the free plan waking up."]},
+            {"q": "“The right answer is always A or B.”",
+             "a": ["Fixed 2026-12-04. Nothing was shuffling the choices when "
+                   "a question was served (only music lessons did). The "
+                   "hand-written question pack had the right answer at B 44% "
+                   "of the time and at D only 11%; AI-written questions have "
+                   "habits of their own. The earlier work on this (July) "
+                   "fixed a different giveaway — the right answer being the "
+                   "longest — not its position.",
+                   "Now every multiple-choice question has its choices dealt "
+                   "into a fresh order EVERY time it is served, in every "
+                   "kind of quiz: daily quests, expeditions, chapter quizzes, "
+                   "music lessons, and the command-line game. The same "
+                   "question shows up in a different order next time.",
+                   "Within one quiz the right answers are spread out: never "
+                   "the same letter three times running, and no letter far "
+                   "more often than the rest. Over many quizzes each letter "
+                   "is right about a quarter of the time.",
+                   "Explanations that name a choice (“Option B is a "
+                   "metaphor”) are rewritten to match the new order.",
+                   "A choice like “All of the above” stays last. One "
+                   "hand-written question (“Both B and C”) keeps its written "
+                   "order because its choices refer to each other.",
+                   "A quiz that's paused and resumed keeps the order it had "
+                   "— it only changes between serves, never mid-quiz."]},
             {"q": "A kid's device suddenly asks for a family code. Why?",
              "a": "The device was signed out when families went live, or the "
                   "family code was replaced, or it's a new device/browser. Type "
@@ -1034,6 +1058,27 @@ GUIDE = [
                    "Google account (needs your live client ID and the "
                    "school's approval); the page on Vercel at /music; a real "
                    "class at once on the real server"]},
+            {"q": "Answer positions shuffled every serve (2026-12-04) — what was checked",
+             "a": ["All 201 hand-written multiple-choice questions dealt 40 "
+                   "times: the right answer landed on A, B, C and D 25% each "
+                   "(±0.3); the key always pointed at the same right choice; "
+                   "no choice was lost or duplicated; the stored questions "
+                   "were never altered",
+                   "400 random 10-question quizzes: never three of the same "
+                   "letter in a row, never more than four of one letter",
+                   "Through the real app: 120 quest questions, 150 "
+                   "expedition questions and 200 music questions served — "
+                   "all four letters used, none above 31%; answering with "
+                   "the dealt key was always marked correct; the browser "
+                   "received the dealt order; one music lesson served six "
+                   "times came out in six different orders; a resumed quiz "
+                   "kept its order",
+                   "Explanations naming a choice followed it in 30 of 30 "
+                   "deals; “All of the above” stayed last",
+                   "NOT checked with live AI-written questions (no AI calls "
+                   "from tests) — they go through the same code. Chapter "
+                   "quizzes use the same call but weren't served end to end "
+                   "here"]},
             {"q": "How to test changes locally",
              "a": ["Engine/API tests with AI and network mocked — never call "
                    "MiniMax from dev",

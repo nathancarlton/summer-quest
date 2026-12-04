@@ -19,6 +19,8 @@ its XP has already been paid.
 import copy
 import random
 
+from . import bank
+
 SET_SIZE = 5
 PASS_MARK = 4  # right answers (of 5) needed to move on to the next set
 
@@ -294,7 +296,8 @@ def serve(set_index):
             "answer": letters[options.index(correct)],
             "explanation": q["explanation"],
         })
-    return entry, out
+    # Same dealing as every other quiz: spread over the letters, no runs.
+    return entry, bank.rotate_answers(out)
 
 
 def check():

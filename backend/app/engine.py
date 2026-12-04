@@ -493,7 +493,8 @@ def _finalize(p, questions, n, la_count):
             if q["id"] not in used and q["id"] not in blocked:
                 used.add(q["id"])
                 result.append(q)
-    return [bank.ensure_option_letters(q) for q in result[:n]]
+    # Choices are dealt afresh on every serve — see bank.rotate_answers.
+    return bank.rotate_answers([bank.ensure_option_letters(q) for q in result[:n]])
 
 
 def _offline_raw(p, prefs, n, la_count):
@@ -807,7 +808,7 @@ def start_expedition(p, topic=None):
         if q["id"] not in seen:
             seen.add(q["id"])
             unique.append(bank.ensure_option_letters(q))
-    qs = unique[:EXPEDITION_SIZE]
+    qs = bank.rotate_answers(unique[:EXPEDITION_SIZE])  # fresh order every serve
     refill_pool_in_background(p)
 
     label, emoji, _ = expeditions.TOPICS[topic]
@@ -1590,6 +1591,7 @@ def start_reading_quiz(p, book, chapter):
         q["id"] = q.get("id") or bank.question_id(q)
         if q["id"] not in blocked:
             prepared.append(bank.ensure_option_letters(q))
+    prepared = bank.rotate_answers(prepared)  # fresh order every serve
     if len(prepared) < 2:
         storage.store.delete(_quiz_key(book, chapter))  # rotten quiz — re-brew
         brew_reading_quiz_in_background(book, chapter)

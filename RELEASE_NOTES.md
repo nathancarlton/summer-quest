@@ -14,6 +14,9 @@ What's new for players and parents, newest first. Summer Quest is a daily
   every lesson, with your best score. Lessons open in order as you finish
   them, and you can take any lesson again to beat your score.
 
+- **Answers are shuffled every time.** The right answer used to sit in the
+  same spots too often. Now the choices are dealt in a new order every time
+  a question appears, in every quiz, so you have to read them all.
 - **Blocked at school?** The music sign-in page now explains what to ask
   your school's IT team for, with a ready-made message to copy and send.
 
