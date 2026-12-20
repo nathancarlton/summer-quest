@@ -41,6 +41,7 @@ GRADE_LEVEL = "6th grade (incoming), Minnesota MCA-aligned"
 
 XP_PER_CORRECT = 10
 XP_BOSS_MULTIPLIER = 2
+XP_MINIBOSS_MULTIPLIER = 1.5  # the mid-session mini-boss (3rd of 5, 6th of 10)
 XP_STREAK_BONUS = 5  # per day of active streak, awarded on session completion
 
 LEVELS = [

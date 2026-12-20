@@ -55,6 +55,34 @@ function BossIntro({ correctSoFar, total, onReady }) {
   )
 }
 
+// The mini-boss: an elevated challenge halfway to the boss (the 3rd question
+// of 5, the 6th of 10 — Math.floor(n / 2), matching engine.miniboss_index).
+// One beat, not two: it blocks the path, you take it on. Worth 1.5× XP.
+function MiniBossIntro({ correctSoFar, answered, onReady }) {
+  const hype =
+    answered && correctSoFar === answered
+      ? `${correctSoFar}/${answered} so far — a mini-boss won't stop a run like this!`
+      : correctSoFar >= answered / 2
+        ? 'Halfway there, and you have the momentum. Keep it rolling!'
+        : 'A rough start — but beating a mini-boss turns the whole quest around.'
+  return (
+    <div className="card boss-card mini-card">
+      <div className="boss-slot">
+        <div className="boss-skull boss-here mini-skull">👺</div>
+      </div>
+      <h2 className="boss-title mini-title boss-flip">A MINI-BOSS BLOCKS THE PATH!</h2>
+      <p className="boss-hype">{hype}</p>
+      <p className="boss-stats">
+        {correctSoFar}/{answered} correct so far · the mini-boss is worth{' '}
+        <strong>1.5× XP</strong>
+      </p>
+      <button className="btn boss-btn mini-btn big" onClick={onReady}>
+        ⚔️ TAKE IT ON
+      </button>
+    </div>
+  )
+}
+
 // The game loop from session.py: ask -> grade -> reveal -> next. Daily quests
 // end in a double-XP boss battle; expeditions are 5 trivia questions paying
 // Sparks (⚡) instead of XP.
@@ -68,6 +96,7 @@ export default function Quest({ quest, onFinish, onExit, allowChallenge = true }
   const [cheer, setCheer] = useState('')
   const [correctSoFar, setCorrectSoFar] = useState(quest.correct_so_far || 0)
   const [bossFaced, setBossFaced] = useState(false)
+  const [miniFaced, setMiniFaced] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   // The clock can differ per question: Typing Practice earns extra seconds
@@ -84,6 +113,13 @@ export default function Quest({ quest, onFinish, onExit, allowChallenge = true }
   const q = questions[index]
   const isExpedition = quest.kind === 'expedition'
   const isBoss = !isExpedition && index === questions.length - 1
+  // Mini-bosses live where the server pays for them: daily quests and
+  // course lessons (not expeditions or reading quizzes), sessions of 4+.
+  const isMini =
+    !isExpedition &&
+    quest.kind !== 'reading' &&
+    questions.length >= 4 &&
+    index === Math.floor(questions.length / 2)
   const isLastReveal = result && index === questions.length - 1
   const pointsLabel = isExpedition ? '⚡' : 'XP'
 
@@ -100,7 +136,7 @@ export default function Quest({ quest, onFinish, onExit, allowChallenge = true }
     else setSubmitted(answer)
     try {
       const r = await api.answer(quest.quest_id, answer, timedOut)
-      sfx(timedOut ? 'timeout' : r.correct ? (isBoss ? 'boss_hit' : 'correct') : 'incorrect')
+      sfx(timedOut ? 'timeout' : r.correct ? (isBoss || isMini ? 'boss_hit' : 'correct') : 'incorrect')
       setCheer(timedOut ? "⏰ Time's up!" : pick(r.correct ? CHEERS : ENCOURAGE))
       if (r.correct) setCorrectSoFar((c) => c + 1)
       if (r.next_seconds) setNextSeconds(r.next_seconds)
@@ -173,13 +209,14 @@ export default function Quest({ quest, onFinish, onExit, allowChallenge = true }
       : CATEGORY_LABELS[q.category] || q.category
 
   const showBossIntro = isBoss && !bossFaced && !result
+  const showMiniIntro = isMini && !miniFaced && !result
 
   // Countdown runs only while a question is live: paused during the reveal
   // and the boss intro. Hitting zero auto-submits as a timeout.
-  const timerRunning = !result && !showBossIntro && !busy
+  const timerRunning = !result && !showBossIntro && !showMiniIntro && !busy
   useEffect(() => {
     setSecondsLeft(questionSeconds)
-  }, [index, bossFaced, questionSeconds])
+  }, [index, bossFaced, miniFaced, questionSeconds])
   useEffect(() => {
     if (!timerRunning) return
     const t = setInterval(() => setSecondsLeft((s) => Math.max(0, s - 1)), 1000)
@@ -193,10 +230,14 @@ export default function Quest({ quest, onFinish, onExit, allowChallenge = true }
   // The boss gets its own soundtrack: a build-up on the intro card, then
   // battle music for the question itself (App restores the normal track on
   // the summary screen).
+  // The mini-boss borrows the same build-up and battle tracks; the normal
+  // track comes back for the question after it.
   useEffect(() => {
-    if (isExpedition || !isBoss) return
-    music(showBossIntro ? 'boss_approaches' : 'boss_battle')
-  }, [showBossIntro, isBoss, isExpedition])
+    if (isExpedition) return
+    if (isBoss) music(showBossIntro ? 'boss_approaches' : 'boss_battle')
+    else if (isMini) music(showMiniIntro ? 'boss_approaches' : 'boss_battle')
+    else if (index > 0) music('quest')
+  }, [showBossIntro, isBoss, showMiniIntro, isMini, isExpedition, index])
 
   return (
     <div className="shell">
@@ -243,9 +284,19 @@ export default function Quest({ quest, onFinish, onExit, allowChallenge = true }
             setBossFaced(true)
           }}
         />
+      ) : showMiniIntro ? (
+        <MiniBossIntro
+          correctSoFar={correctSoFar}
+          answered={index}
+          onReady={() => {
+            setSecondsLeft(questionSeconds)
+            setMiniFaced(true)
+          }}
+        />
       ) : (
         <>
           {isBoss && <div className="boss-banner">👹 BOSS BATTLE — double XP!</div>}
+          {isMini && <div className="boss-banner mini-banner">👺 MINI-BOSS — 1.5× XP!</div>}
 
           <div className="card">
             {q.passage && (

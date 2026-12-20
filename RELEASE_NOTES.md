@@ -15,6 +15,21 @@ What's new for players and parents, newest first. Summer Quest is a daily
 - **Same rules as music lessons.** The fifth question is the boss, four
   out of five moves you on, and each question pays XP the first time you
   get it right. Chemistry doesn't change your quest stats or streak.
+- **Element Drills.** Inside Chemistry, three flash-card games on the
+  periodic table: **Match the elements** (drag a line from each name to its
+  symbol tile), **Name that symbol** and **Symbol for the name** (multiple
+  choice or type it in). Faster answers score more, so play them again to
+  beat your best. Sets open in order: the first 10 elements, the next 10,
+  then the noble gases, halogens, alkali metals, alkaline earth metals and
+  everyday metals. Watch out for the made-up element names!
+- **Drill XP.** +20 XP the first time you finish a set, +10 XP each time
+  you beat your own best score.
+
+### Mini-bosses 👺
+
+- **Something's waiting halfway.** Quests and lessons now have a mini-boss
+  on the way to the boss: the 3rd question of 5, the 6th of 10. It's worth
+  1.5× XP. The boss at the end is still worth double.
 
 ## December 4, 2026
 

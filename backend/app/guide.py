@@ -452,10 +452,11 @@ GUIDE = [
                    "(sting, edit points, purpose, endings without "
                    "resolution), genre and style, and musical recipes."]},
             {"q": "What does it pay?",
-             "a": "XP, like a quest: 10 per right answer, 20 for the boss — "
-                  "but each question pays only the FIRST time it's answered "
-                  "right, so repeating a lesson can't be farmed. A whole "
-                  "lesson is worth 60 XP. It does not touch quest stats, "
+             "a": "XP, like a quest: 10 per right answer, 15 for the mini-boss "
+                  "(the 3rd question) and 20 for the boss — but each question "
+                  "pays only the FIRST time it's answered right, so repeating "
+                  "a lesson can't be farmed. A whole lesson is worth 65 XP. "
+                  "It does not touch quest stats, "
                   "accuracy on the leaderboard, streaks or difficulty."},
             {"q": "What happens when a kid finishes all three lessons?",
              "a": "The button shows “all done! Review”. Tapping it serves a "
@@ -486,7 +487,8 @@ GUIDE = [
                   "Learning Music: hand-written multiple-choice questions, "
                   "five per lesson, the fifth the boss, 4 of 5 to move on, "
                   "choices shuffled every time, XP paid once per question "
-                  "(60 XP a lesson), no effect on quest stats, streaks or "
+                  "(65 XP a lesson, mini-boss included), no effect on quest "
+                  "stats, streaks or "
                   "difficulty. Finishing all the lessons turns the button into "
                   "“all done! Review”."},
             {"q": "What's in it so far?",
@@ -519,7 +521,74 @@ GUIDE = [
             {"q": "Where does it show up for parents?",
              "a": "The Activity tab lists “Started chemistry lesson N” and "
                   "“Finished chemistry lesson N — score, XP”, and each lesson "
-                  "is a row in the kid's history, like a music lesson."},
+                  "is a row in the kid's history, like a music lesson. "
+                  "Element drills log one Activity line per round: the set, "
+                  "the game, the score and whether it was a new best."},
+            {"q": "What are the Element Drills?",
+             "a": ["The chemistry button opens a hub: Lessons (above) plus "
+                   "three flash-card games on the periodic table.",
+                   "Match the elements: element names down the left, symbol "
+                   "tiles (atomic number in the corner) down the right, both "
+                   "in random order; drag a line from a name to its tile, or "
+                   "tap one then the other. A phone held upright is asked to "
+                   "turn sideways first (a web page can't rotate it).",
+                   "Name that symbol: a big tile is shown; give the name — "
+                   "multiple choice or typed. The choices include real "
+                   "elements that start with the same letter AND a made-up "
+                   "name that carries the symbol's letters (Na: Sodium, but "
+                   "also Natillium).",
+                   "Symbol for the name: the name is shown; pick the symbol "
+                   "from four big tiles, or type it.",
+                   "Seven sets, unlocked in order by finishing the one before "
+                   "(any game, any score): elements 1–10, 11–20, noble gases, "
+                   "halogens, alkali metals, alkaline earth metals, everyday "
+                   "metals (the Latin-symbol ones: Fe, Cu, Ag, Au, Pb…). "
+                   "Typed names accept British spellings (aluminium, "
+                   "sulphur, caesium)."]},
+            {"q": "How is a drill scored?",
+             "a": "The Kahoot formula: each element is worth 1000 points for "
+                  "an instant answer, shrinking to 500 at the 10-second "
+                  "mark, 0 for a wrong answer; a match that took more than "
+                  "one try pays half. A set of 10 maxes out at 10,000. The "
+                  "best score per set and game is kept, so the drills are "
+                  "meant to be replayed. The browser runs the game (so a "
+                  "line turns green instantly) and the server re-grades and "
+                  "re-scores the report; a round that claims impossible "
+                  "speed, or more time than really passed, doesn't count."},
+            {"q": "What do drills pay?",
+             "a": "Score is the prize. XP only for +20 on the first "
+                  "completion of a set and +10 for each new personal best — "
+                  "so grinding the same set pays nothing once the best "
+                  "stops moving. Drills never touch quest stats or streaks."},
+            {"q": "Can I change the elements or sets?",
+             "a": "backend/app/elements.py: ELEMENTS (number, symbol, name, "
+                  "mass, and the made-up decoy name) and SETS. The decoy "
+                  "must start like the symbol and must not be a real element "
+                  "name or a Latin one — a check() enforces it. Ask in a dev "
+                  "session."},
+        ],
+    },
+    {
+        "title": "👺 Mini-bosses",
+        "items": [
+            {"q": "What is it?",
+             "a": "An elevated challenge halfway to the boss: the 3rd "
+                  "question of a 5-question lesson, the 6th of a 10-question "
+                  "quest (the question at floor(n/2), counting from 1). It "
+                  "gets a one-beat intro card (“A MINI-BOSS BLOCKS THE "
+                  "PATH!”), an orange banner, the boss music, and pays 1.5× "
+                  "XP: 15 instead of 10. The boss at the end is unchanged at "
+                  "double."},
+            {"q": "Where does it appear?",
+             "a": "Daily quests and course lessons (music and chemistry) — "
+                  "the sessions that have a boss. Not expeditions or reading "
+                  "quizzes. The question itself is whatever would have been "
+                  "there anyway; the challenge is the moment, the clock "
+                  "pausing on the intro card, and the bigger payout."},
+            {"q": "Does it change progression?",
+             "a": "A lesson is now worth 65 XP instead of 60; a 10-question "
+                  "quest with everything right pays 5 XP more. Challenges "
+                  "that overturn a mini-boss ruling pay the same 15."},
         ],
     },
     {
@@ -870,11 +939,38 @@ GUIDE = [
     {
         "title": "🧪 Testing notes",
         "items": [
+            {"text": "What was verified when Element Drills and mini-bosses were added (2026-12-20):"},
+            {"q": "Automated API test — passed",
+             "a": ["Element data check: unique numbers/symbols/names, decoys "
+                   "carry the symbol's letters and aren't real or Latin names",
+                   "Sets unlock in order (locked set → 403); finishing a set "
+                   "pays +20 once; a worse round pays nothing; a better one "
+                   "+10; finishing twice → 409",
+                   "Server re-scoring: 10 right at 1s each = 9500; a wrong "
+                   "answer scores 0 and a two-try match half; typed names "
+                   "accept aluminium/sulphur/caesium; symbols are "
+                   "case-insensitive; the name game's choices hold the real "
+                   "name and the decoy",
+                   "Rounds faster than 250ms an item, or claiming more time "
+                   "than really passed, are refused",
+                   "A chemistry lesson pays 10/10/15/10/20 with is_miniboss "
+                   "on the 3rd answer — 65 XP a lesson"]},
+            {"q": "Headless-browser pass — passed",
+             "a": "Hub from the home button; match board with mouse-drawn "
+                  "lines including a deliberate miss (red dashed line, name "
+                  "stays selected, tap-tap completes it) through to the "
+                  "result with +20 XP; the next set unlocked; name game by "
+                  "multiple choice; symbol game typed (mixed case) and by "
+                  "tiles; the lesson's mini-boss intro, banner and the boss "
+                  "after it; a 420px-wide portrait phone gets the rotate "
+                  "nudge and can play anyway. Not tested: real touch drags "
+                  "on an iPad (pointer events + touch-action:none are the "
+                  "standard recipe, but check one on a real tablet)."},
             {"text": "What was verified when Learning Chemistry was added (2026-12-20):"},
             {"q": "Automated API test — passed",
              "a": ["Both curricula pass the shared sanity check (30 questions "
                    "each, boss fifth, four distinct options, unique ids)",
-                   "A regular player: lesson 1 pays 60 XP and opens lesson 2; "
+                   "A regular player: lesson 1 pays 60 XP (65 since mini-bosses) and opens lesson 2; "
                    "3 of 5 on lesson 2 fails it and pays only the new right "
                    "answers; retaking it pays only the questions not yet paid; "
                    "quest stats, totals and streak untouched; all six done → "

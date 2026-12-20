@@ -140,6 +140,18 @@ export const api = {
   // fixed curriculum (or a review lesson once it's all done).
   startMusic: (id) => req(`/api/v1/players/${id}/music`, { method: 'POST' }),
   startChemistry: (id) => req(`/api/v1/players/${id}/chemistry`, { method: 'POST' }),
+  // Element Drills: flash-card games on the periodic table, scored by speed.
+  elements: (id) => req(`/api/v1/players/${id}/elements`),
+  elementsStart: (id, set, game, input) =>
+    req(`/api/v1/players/${id}/elements/${set}/start`, {
+      method: 'POST',
+      body: JSON.stringify({ game, input }),
+    }),
+  elementsFinish: (id, set, answers) =>
+    req(`/api/v1/players/${id}/elements/${set}/finish`, {
+      method: 'POST',
+      body: JSON.stringify({ answers }),
+    }),
   // The music page (/music): Google is the only way in; lessons are chosen
   // from a list and unlock in order on completion ("classroom" rules).
   musicSignIn: (credential) =>

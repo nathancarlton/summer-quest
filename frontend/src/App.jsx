@@ -19,6 +19,7 @@ import VoiceChat from './screens/VoiceChat.jsx'
 import LinkGoogle from './screens/LinkGoogle.jsx'
 import Mail from './screens/Mail.jsx'
 import Typing from './screens/Typing.jsx'
+import Chemistry from './screens/Chemistry.jsx'
 import Library from './screens/Library.jsx'
 import Reader from './screens/Reader.jsx'
 
@@ -493,6 +494,8 @@ export default function App() {
     return <Mail player={player} onBack={goHome} /> // goHome refreshes the unread badge
   if (screen === 'typing')
     return <Typing player={player} onPlayer={setPlayer} onBack={goHome} />
+  if (screen === 'chemistry')
+    return <Chemistry player={player} onPlayer={setPlayer} onLessons={startChemistry} onBack={goHome} />
   if (screen === 'library')
     return (
       <Library
@@ -521,7 +524,7 @@ export default function App() {
       active={active}
       onStart={startQuest}
       onMusic={startMusic}
-      onChemistry={startChemistry}
+      onChemistry={() => setScreen('chemistry')}
       onExpedition={() => setScreen('topics')}
       onLibrary={() => setScreen('library')}
       onStats={() => setScreen('stats')}

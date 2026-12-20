@@ -20,7 +20,7 @@ from datetime import date, datetime, timedelta, timezone
 
 from quest import ai, bank, config, expeditions, chemistry as chemistry_mod, music as music_mod, profile as profile_mod
 
-from . import books, connections, families, mail, security, storage, typing_tutor
+from . import books, connections, elements, families, mail, security, storage, typing_tutor
 
 POOL_TARGET = 2    # ready-made themed quest sessions to keep queued per player
 EXPOOL_TARGET = 2  # ready-made expeditions queued per player (brewed AFTER quests)
@@ -245,6 +245,7 @@ def public_player(p):
     # after signing out (and follows a rotated code). Cached in-process.
     fam = families.get(families.family_of(p))
     p["family"] = families.public(fam) if fam else None
+    p.pop("elements", None)  # Element Drill records: served by their own endpoint
     for key in COURSES:  # "music_progress", "chemistry_progress" for the home buttons
         p[f"{key}_progress"] = course_progress(p, key)
         p.pop(key, None)  # internal bookkeeping; the summary above is enough
@@ -1134,6 +1135,21 @@ def _resume_payload(quest, p):
     return out
 
 
+def miniboss_index(n):
+    """Which question of an n-question session is the mini-boss: the 3rd
+    of 5, the 6th of 10 — an elevated challenge on the way to the boss
+    (always last). None for sessions too short to have one. The web app
+    computes the same (Math.floor(n / 2)); keep them in step."""
+    return n // 2 if n >= 4 else None
+
+
+def _question_xp(is_boss, is_miniboss):
+    """XP for a right answer: boss double, mini-boss 1.5×, else base."""
+    mult = (config.XP_BOSS_MULTIPLIER if is_boss
+            else config.XP_MINIBOSS_MULTIPLIER if is_miniboss else 1)
+    return int(round(config.XP_PER_CORRECT * mult))
+
+
 def start_quest(p, local_date=None):
     # Unfinished session (of either kind)? You finish it — no fresh starts.
     active = active_quest(p)
@@ -1214,8 +1230,9 @@ def answer_question(quest, answer, timed_out=False, player=None):
     is_course = course_of(quest) is not None  # music / chemistry lesson
     # Daily quests and course lessons end on a boss; expeditions and reading
     # quizzes don't.
-    is_boss = ((quest.get("kind", "quest") == "quest" or is_course)
-               and i == len(quest["questions"]) - 1)
+    has_bosses = quest.get("kind", "quest") == "quest" or is_course
+    is_boss = has_bosses and i == len(quest["questions"]) - 1
+    is_miniboss = has_bosses and i == miniboss_index(len(quest["questions"]))
 
     p = player or get_player(quest["player_id"])
     if not timed_out and quest.get("q_started_at"):
@@ -1237,7 +1254,7 @@ def answer_question(quest, answer, timed_out=False, player=None):
     if is_expedition:
         xp = SPARKS_PER_CORRECT
     else:
-        xp = config.XP_PER_CORRECT * (config.XP_BOSS_MULTIPLIER if is_boss else 1)
+        xp = _question_xp(is_boss, is_miniboss)
     if is_course and q["id"] in _course_state(p, quest["kind"])["earned"]:
         xp = 0  # the curriculum is fixed: each question pays once, ever
 
@@ -1275,6 +1292,7 @@ def answer_question(quest, answer, timed_out=False, player=None):
         "feedback": feedback,
         "xp_gained": xp if correct else 0,
         "is_boss": is_boss,
+        "is_miniboss": is_miniboss,
         "answer": str(q["answer"]),
         "explanation": q.get("explanation", ""),
         "index": i,
@@ -1831,8 +1849,9 @@ def challenge_answer(quest, index, player=None):
         entry["correct"] = True
         is_expedition = quest.get("kind") == "expedition"
         is_course = course_of(quest) is not None
-        is_boss = ((quest.get("kind", "quest") == "quest" or is_course)
-                   and index == len(quest["questions"]) - 1)
+        has_bosses = quest.get("kind", "quest") == "quest" or is_course
+        is_boss = has_bosses and index == len(quest["questions"]) - 1
+        is_miniboss = has_bosses and index == miniboss_index(len(quest["questions"]))
         if is_expedition:
             xp_awarded = SPARKS_PER_CORRECT
             p["sparks"] = p.get("sparks", 0) + xp_awarded
@@ -1840,14 +1859,11 @@ def challenge_answer(quest, index, player=None):
             # Pays once like any course question; touches no MCA stats.
             earned = _course_state(p, quest["kind"])["earned"]
             if q["id"] not in earned:
-                xp_awarded = config.XP_PER_CORRECT * (
-                    config.XP_BOSS_MULTIPLIER if is_boss else 1)
+                xp_awarded = _question_xp(is_boss, is_miniboss)
                 earned.append(q["id"])
                 p["xp"] += xp_awarded
         else:
-            xp_awarded = config.XP_PER_CORRECT * (
-                config.XP_BOSS_MULTIPLIER if is_boss else 1
-            )
+            xp_awarded = _question_xp(is_boss, is_miniboss)
             p["xp"] += xp_awarded
             if is_boss:
                 p["boss_wins"] += 1
@@ -2043,6 +2059,7 @@ def ingest_cli_progress(profile, session_summary):
         for k in ("secret_hash", "secret_hint", "auth_gen", "active_quest",
                   "google_sub", "google_email", "family_id",
                   "time_bonus_left", "typing", "asked_connect_at", "music",
+                  "chemistry", "elements",
                   "last_done", "music_only",
                   "sparks", "stickers", "expedition_wanted", "last_seen"):
             if k in existing and k not in profile:

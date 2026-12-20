@@ -73,6 +73,8 @@ function describe(e) {
       return ['🧪', `Started chemistry lesson ${d.set} (${d.unit})`]
     case 'chemistry_done':
       return ['⚗️', `Finished chemistry lesson ${d.set} — ${d.score}/${d.total} right, +${d.xp} XP${d.passed ? '' : ' (will repeat it)'}`]
+    case 'elements_done':
+      return ['⚗️', `Element drill: ${d.set}, ${{ match: 'match the elements', names: 'names from symbols', symbols: 'symbols from names' }[d.game] || d.game}${d.input === 'type' ? ' (typed)' : ''} — ${d.score} points, ${d.right}/${d.total} right${d.best ? ', new personal best' : ''}${d.xp ? `, +${d.xp} XP` : ''}`]
     case 'typing_done':
       return ['⌨️', `Typing practice: ${d.title || `lesson ${d.lesson}`} — ${d.accuracy}% accurate, ${d.wpm} wpm${d.passed ? ', earned extra time' : ''}`]
     case 'mail_sent':

@@ -169,6 +169,22 @@ Not commitments; a place so good ideas stop living in chat scrollback.
   (`useTokenKey`). "Classroom" sessions unlock the next lesson on
   completion; the home-screen button keeps PASS_MARK. A class shares one
   IP — keep music endpoints off the tight per-IP limits.
+- **Mini-boss = question `engine.miniboss_index(n)`** (n // 2, zero-based:
+  the 3rd of 5, the 6th of 10; none under 4 questions), 1.5× XP
+  (`config.XP_MINIBOSS_MULTIPLIER`), only in sessions that have a boss
+  (daily quests + courses; not expeditions or reading). Quest.jsx computes
+  the same index (`Math.floor(n / 2)`) and must stay in step. It is
+  presentation + payout only — the question underneath is whatever would
+  have been served.
+- **Element Drills** (`backend/app/elements.py`, `screens/ElementDrill.jsx`)
+  are the one deliberate exception to "never ship answers to the browser":
+  a round's key is the periodic table, and the browser needs it to turn a
+  line green instantly. What keeps the record honest is server-side: the
+  report is re-graded against the server's key, re-scored from the
+  reported times (Kahoot formula in `_points`), and refused if it claims
+  faster than `MIN_MS_PER_ITEM` or more time than actually passed since
+  `start`. XP is personal-best-only (first completion + new best) so
+  replays can't farm. Don't extend this exception to anything AI-generated.
 - **Finishing a session must be safe to ask twice.** `complete` deletes the
   quest record, so the endpoint keeps the summary on the player
   (`engine.remember_summary` / `replay_summary`) and returns it to a repeat

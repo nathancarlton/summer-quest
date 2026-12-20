@@ -41,7 +41,7 @@ from pydantic import BaseModel, Field
 from quest import config
 
 from . import (connections, engine, families, guide, mail, mailer, security,
-               storage, typing_tutor, voice)
+               elements, storage, typing_tutor, voice)
 
 app = FastAPI(title="Summer Quest API", version="1.1.0")
 app.include_router(voice.router)
@@ -797,6 +797,58 @@ def typing_finish(pid: str, lesson: int, body: TypingResult,
     p = _authed_player(pid, x_player_token)
     try:
         return typing_tutor.finish(p, lesson, body.mistakes)
+    except ValueError as e:
+        raise HTTPException(409, str(e))
+
+
+# ─── Element Drills (Chemistry) ──────────────────────────────────────────────
+# Flash-card games on the periodic table, scored by speed; hand-written data,
+# no AI cost. The browser plays the round, the server re-grades the report.
+
+@app.get("/api/v1/players/{pid}/elements")
+def elements_overview(pid: str, x_player_token: str = Header(default="")):
+    """The sets (unlocked / done, best score per game) and the XP rules."""
+    return elements.overview(_authed_player(pid, x_player_token))
+
+
+class ElementStart(BaseModel):
+    game: str = Field(pattern="^(match|names|symbols)$")
+    input: str = Field(default="mc", pattern="^(mc|type)$")
+
+
+@app.post("/api/v1/players/{pid}/elements/{set_key}/start",
+          dependencies=[Depends(security.rate_limit("elements", 300, 3600))])
+def elements_start(pid: str, set_key: str, body: ElementStart,
+                   x_player_token: str = Header(default="")):
+    p = _authed_player(pid, x_player_token)
+    try:
+        return elements.start(p, set_key, body.game, body.input)
+    except KeyError:
+        raise HTTPException(404, "no such drill")
+    except PermissionError as e:
+        raise HTTPException(403, str(e))
+
+
+class ElementAnswer(BaseModel):
+    number: int = Field(ge=1, le=118)
+    answer: Optional[str] = Field(default=None, max_length=40)
+    ms: int = Field(default=0, ge=0, le=10_000_000)
+    tries: int = Field(default=1, ge=1, le=100)
+
+
+class ElementResult(BaseModel):
+    answers: list[ElementAnswer] = Field(max_length=50)
+
+
+@app.post("/api/v1/players/{pid}/elements/{set_key}/finish",
+          dependencies=[Depends(security.rate_limit("elements", 300, 3600))])
+def elements_finish(pid: str, set_key: str, body: ElementResult,
+                    x_player_token: str = Header(default="")):
+    """Score a finished round; pays XP only for a first completion of the
+    set and for a new personal best."""
+    p = _authed_player(pid, x_player_token)
+    try:
+        return elements.finish(p, set_key, [a.model_dump() for a in body.answers])
     except ValueError as e:
         raise HTTPException(409, str(e))
 

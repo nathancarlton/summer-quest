@@ -1892,3 +1892,334 @@ select {
   display: block;
   margin-top: 4px;
 }
+
+/* ─── Mini-boss (halfway to the boss) ─── */
+.mini-card {
+  border-color: #ea580c;
+}
+
+.mini-skull {
+  font-size: 3.4rem;
+}
+
+.mini-title {
+  color: #ea580c;
+}
+
+.mini-btn,
+.mini-banner {
+  background: linear-gradient(135deg, #ea580c, #9a3412);
+}
+
+/* ─── Chemistry hub + Element Drills ─── */
+.shell.wide {
+  max-width: 960px;
+}
+
+.muted-on-dark {
+  opacity: 0.8;
+  font-weight: 400;
+}
+
+.el-game {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  text-align: left;
+}
+
+.el-game .muted {
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+.el-set {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.el-set-open .player-row {
+  border-color: var(--accent);
+}
+
+.el-input-row {
+  padding-left: 12px;
+}
+
+.el-card {
+  align-items: center;
+  text-align: center;
+}
+
+.el-card .stack,
+.el-card form,
+.el-card .el-grid,
+.el-card .el-points {
+  width: 100%;
+}
+
+.el-card .btn.option {
+  text-align: center;
+}
+
+/* A periodic-table tile. Sizes: default (match board), xl (the prompt and
+   the symbol-choice targets — made to be hit with a thumb). */
+.el-box {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  border-radius: 12px;
+  border: 2px solid var(--border);
+  background: var(--surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.el-box.xl {
+  width: 140px;
+  height: 140px;
+  border-width: 3px;
+  border-color: var(--accent);
+}
+
+.el-sym {
+  font-size: 1.7rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.el-box.xl .el-sym {
+  font-size: 3.4rem;
+}
+
+.el-num {
+  position: absolute;
+  top: 4px;
+  left: 7px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.el-mass {
+  position: absolute;
+  bottom: 3px;
+  right: 6px;
+  font-size: 0.6rem;
+  color: var(--muted);
+}
+
+.el-box.xl .el-num {
+  font-size: 1rem;
+  top: 8px;
+  left: 10px;
+}
+
+.el-box.xl .el-mass {
+  font-size: 0.8rem;
+  bottom: 6px;
+  right: 9px;
+}
+
+.el-name-prompt {
+  font-size: 2.2rem;
+}
+
+.el-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.el-choice {
+  display: flex;
+  justify-content: center;
+  padding: 10px;
+}
+
+.el-choice .el-box {
+  border-color: var(--border);
+}
+
+.el-input {
+  flex: 1;
+  font: inherit;
+  font-size: 1.4rem;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 2px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  min-width: 0;
+}
+
+.el-points {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.el-points .progress {
+  flex: 1;
+}
+
+.el-points-fill {
+  transition: width 0.1s linear;
+  background: linear-gradient(90deg, var(--accent-2), var(--accent));
+}
+
+.el-points-label,
+.el-score {
+  font-weight: 700;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.el-reveal {
+  font-weight: 600;
+  font-size: 1.1rem;
+  text-align: center;
+}
+
+.el-big-score {
+  font-size: 3rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.el-hint {
+  margin: -4px 0;
+  min-height: 1.4em;
+}
+
+/* The matching board: names down the left, symbol tiles down the right,
+   an SVG over the whole card for the lines. Targets stay big — a finger on
+   an iPad, not a mouse — and touch-action:none keeps a drag from scrolling. */
+.el-board {
+  position: relative;
+  flex-direction: row;
+  justify-content: space-between;
+  gap: 48px;
+  padding: 16px;
+  /* Fit the whole set on screen: a drag can't scroll. Rows stretch to fill
+     the height that's there and only overflow on a very short screen. */
+  min-height: min(calc(100dvh - 150px), 720px);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.el-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.el-lines path {
+  fill: none;
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.el-line-ok {
+  stroke: var(--good);
+}
+
+.el-line-bad {
+  stroke: var(--bad);
+  stroke-dasharray: 8 6;
+}
+
+.el-line-drag {
+  stroke: var(--accent);
+  opacity: 0.8;
+}
+
+.el-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+.el-col > .btn {
+  flex: 1;
+}
+
+.el-names {
+  flex: 0 1 380px;
+}
+
+/* Match tiles are short: the symbol and the corner number are what matter. */
+.el-target .el-mass {
+  display: none;
+}
+
+.el-name {
+  min-height: 44px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+  font-size: 1.1rem;
+  font-weight: 600;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.el-selected {
+  border-color: var(--accent);
+  background: var(--passage-bg);
+  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.25);
+}
+
+.el-target {
+  padding: 3px;
+  border-radius: 14px;
+  display: flex;
+  min-height: 44px;
+}
+
+.el-target .el-box {
+  height: 100%;
+  min-height: 38px;
+  width: 72px;
+}
+
+.el-target .el-sym {
+  font-size: clamp(1rem, 4vh, 1.7rem);
+}
+
+.el-done,
+.btn.el-done:disabled {
+  opacity: 0.45;
+}
+
+.el-rotate {
+  font-size: 3.5rem;
+  animation: spin 3s linear infinite;
+}
+
+@media (min-width: 700px) {
+  .el-box {
+    width: 84px;
+    height: 84px;
+  }
+  .el-board {
+    justify-content: center;
+    gap: clamp(80px, 18vw, 220px);
+    padding: 24px;
+  }
+  .el-name {
+    font-size: 1.25rem;
+  }
+  .el-target .el-box {
+    width: 84px;
+  }
+}
