@@ -274,6 +274,19 @@ export default function App() {
     }
   }
 
+  const startChemistry = async () => {
+    setScreen('loading')
+    try {
+      await enterSession(await api.startChemistry(player.id))
+    } catch (e) {
+      setError(e.message)
+      setScreen('error')
+    }
+  }
+
+  // "Next lesson →" on a course summary starts the same course again.
+  const startCourse = (course) => (course === 'chemistry' ? startChemistry() : startMusic())
+
   const startExpedition = async (topic) => {
     setScreen('loading')
     try {
@@ -449,7 +462,7 @@ export default function App() {
   if (screen === 'quest')
     return <Quest quest={quest} onFinish={finishQuest} onExit={goHome} />
   if (screen === 'summary')
-    return <Summary summary={summary} onHome={goHome} onMusic={startMusic} />
+    return <Summary summary={summary} onHome={goHome} onCourse={startCourse} />
   if (screen === 'stats')
     return (
       <Stats
@@ -508,6 +521,7 @@ export default function App() {
       active={active}
       onStart={startQuest}
       onMusic={startMusic}
+      onChemistry={startChemistry}
       onExpedition={() => setScreen('topics')}
       onLibrary={() => setScreen('library')}
       onStats={() => setScreen('stats')}

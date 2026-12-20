@@ -69,6 +69,10 @@ function describe(e) {
       return ['🎵', `Started music lesson ${d.set} (${d.unit})`]
     case 'music_done':
       return ['🎶', `Finished music lesson ${d.set} — ${d.score}/${d.total} right, +${d.xp} XP${d.passed ? '' : ' (will repeat it)'}`]
+    case 'chemistry_start':
+      return ['🧪', `Started chemistry lesson ${d.set} (${d.unit})`]
+    case 'chemistry_done':
+      return ['⚗️', `Finished chemistry lesson ${d.set} — ${d.score}/${d.total} right, +${d.xp} XP${d.passed ? '' : ' (will repeat it)'}`]
     case 'typing_done':
       return ['⌨️', `Typing practice: ${d.title || `lesson ${d.lesson}`} — ${d.accuracy}% accurate, ${d.wpm} wpm${d.passed ? ', earned extra time' : ''}`]
     case 'mail_sent':

@@ -475,6 +475,54 @@ GUIDE = [
         ],
     },
     {
+        "title": "🧪 Learning Chemistry — the fixed curriculum",
+        "items": [
+            {"q": "What is it?",
+             "a": "A fixed science curriculum for every regular player, opened "
+                  "with the “Begin Learning Chemistry” button on the home "
+                  "screen — it sits right under “Start today's quest”, above "
+                  "the music button, so a kid who isn't in the music class "
+                  "finds it first. It runs on exactly the same machinery as "
+                  "Learning Music: hand-written multiple-choice questions, "
+                  "five per lesson, the fifth the boss, 4 of 5 to move on, "
+                  "choices shuffled every time, XP paid once per question "
+                  "(60 XP a lesson), no effect on quest stats, streaks or "
+                  "difficulty. Finishing all the lessons turns the button into "
+                  "“all done! Review”."},
+            {"q": "What's in it so far?",
+             "a": ["30 questions in six lessons, pitched at an incoming 6th "
+                   "grader with everyday examples.",
+                   "Matter — Lesson 1: matter, atom, element, molecule; boss on "
+                   "H₂O. Lesson 2: solid, liquid, gas, melting/freezing; boss "
+                   "on evaporation and condensation. Lesson 3: physical vs "
+                   "chemical change, mixture, dissolve; boss picks the chemical "
+                   "change (rust).",
+                   "Inside the atom & the periodic table — Lesson 4: nucleus, "
+                   "proton, neutron, electron; boss counts helium's particles. "
+                   "Lesson 5: the periodic table, symbols, atomic number, "
+                   "hydrogen; boss reads CO₂. Lesson 6: chemical reaction, "
+                   "signs of a reaction, acid, base; boss on vinegar + baking "
+                   "soda.",
+                   "Ideas for later lessons: density and why things float, "
+                   "the water cycle as chemistry, conservation of mass, "
+                   "metals vs non-metals, everyday polymers."]},
+            {"q": "How do I change or add questions?",
+             "a": "They live in quest/chemistry.py, same shape as the music "
+                  "file: correct answer listed FIRST, add whole lessons of "
+                  "five to the end, never reorder existing ones (progress is "
+                  "“lessons completed”). Ask in a dev session."},
+            {"q": "Can music students do chemistry?",
+             "a": "No. An account made on the music page is music-only; the "
+                  "server refuses it the chemistry lesson like everything "
+                  "else outside music. Your own kids, signed in as regular "
+                  "players, get both buttons."},
+            {"q": "Where does it show up for parents?",
+             "a": "The Activity tab lists “Started chemistry lesson N” and "
+                  "“Finished chemistry lesson N — score, XP”, and each lesson "
+                  "is a row in the kid's history, like a music lesson."},
+        ],
+    },
+    {
         "title": "🎓 The music students' page (/music)",
         "items": [
             {"q": "What is it and where is it?",
@@ -822,6 +870,23 @@ GUIDE = [
     {
         "title": "🧪 Testing notes",
         "items": [
+            {"text": "What was verified when Learning Chemistry was added (2026-12-20):"},
+            {"q": "Automated API test — passed",
+             "a": ["Both curricula pass the shared sanity check (30 questions "
+                   "each, boss fifth, four distinct options, unique ids)",
+                   "A regular player: lesson 1 pays 60 XP and opens lesson 2; "
+                   "3 of 5 on lesson 2 fails it and pays only the new right "
+                   "answers; retaking it pays only the questions not yet paid; "
+                   "quest stats, totals and streak untouched; all six done → "
+                   "review mode; the unfinished lesson is returned to a repeat "
+                   "start and shows in /active; complete is safe to ask twice",
+                   "Music still starts, with its lesson info under both the "
+                   "new `course` key and the old `music` key",
+                   "A music-only account is refused the chemistry endpoint "
+                   "(403) and still gets music"]},
+            {"q": "Headless-browser pass — see below",
+             "a": "Home screen shows both course buttons; a chemistry lesson "
+                  "runs through to its summary and back."},
             {"text": "What was verified when families were built (2026-11-28):"},
             {"q": "Automated API isolation test — passed",
              "a": ["Legacy players with no family land in Home; roster needs the code",

@@ -143,13 +143,20 @@ Not commitments; a place so good ideas stop living in chat scrollback.
   shows it last, rendered by `guide.render_markdown` — which only handles
   headings, bullets, paragraphs, bold/italic/code and links, so keep to
   those.
-- **Learning Music is a FIXED curriculum** (`quest/music.py`, session kind
-  `"music"`): hand-written MC questions in a set order, five per lesson,
-  the 5th always the boss. Correct option is listed first in the source and
-  shuffled at serve time. Append whole lessons; never reorder or renumber
-  (progress = lessons completed; ids gate the once-only XP). It pays XP but
-  must not touch `totals`/categories/streak/difficulty — music is not an
-  MCA category — and its questions are never generated or blocklisted.
+- **Learning Music and Learning Chemistry are FIXED-curriculum courses**
+  (`quest/music.py`, `quest/chemistry.py`; shared machinery in
+  `quest/curriculum.py`; `engine.COURSES` keyed by the module's `KEY`, which
+  is also the session kind and the player-record key holding progress):
+  hand-written MC questions in a set order, five per lesson, the 5th always
+  the boss. Correct option is listed first in the source and shuffled at
+  serve time. Append whole lessons; never reorder or renumber (progress =
+  lessons completed; ids gate the once-only XP). They pay XP but must not
+  touch `totals`/categories/streak/difficulty — a course is not an MCA
+  category — and their questions are never generated or blocklisted. A new
+  course = a new module with `KEY/LABEL/EMOJI/UNITS`, an entry in `COURSES`,
+  a start endpoint, a `CourseButton` on Home and two Activity labels in
+  Admin.jsx; session payloads carry the lesson info under `course` (music
+  also still sends it as `music` for the /music page).
 - **Music students are default-deny** (`/music`, `frontend/src/MusicApp.jsx`,
   `POST /api/v1/music/signin`). An account created there is `music_only`
   and lives in the automatic music-class family (`families.music_id()`).

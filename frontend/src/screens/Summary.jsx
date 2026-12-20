@@ -163,7 +163,7 @@ function MergeOffer({ playerId, offer }) {
 }
 
 // ui.session_summary: score, XP, streak bonus, newly unlocked badges.
-export default function Summary({ summary, onHome, onMusic }) {
+export default function Summary({ summary, onHome, onCourse }) {
   // Fanfare first, then the extras staggered so they don't pile up.
   useEffect(() => {
     const exp = summary.kind === 'expedition'
@@ -206,9 +206,10 @@ export default function Summary({ summary, onHome, onMusic }) {
       </div>
     )
   }
-  if (summary.kind === 'music') {
-    // After every five questions the learner chooses: keep going, or home.
-    const m = summary.music
+  if (summary.course) {
+    // A course lesson (music, chemistry). After every five questions the
+    // learner chooses: keep going, or home.
+    const m = summary.course
     const next = m.review
       ? 'Review another lesson →'
       : summary.passed
@@ -220,7 +221,7 @@ export default function Summary({ summary, onHome, onMusic }) {
       <div className="shell center">
         <div className="card">
           <h2>
-            🎵 {summary.passed ? `Lesson ${m.set} complete!` : `Lesson ${m.set} — almost!`}
+            {m.emoji} {summary.passed ? `Lesson ${m.set} complete!` : `Lesson ${m.set} — almost!`}
           </h2>
           <p className="muted">{m.unit}</p>
           <table className="summary-table">
@@ -242,7 +243,7 @@ export default function Summary({ summary, onHome, onMusic }) {
           ) : summary.passed ? (
             <p className="diff-up">
               {m.finished_all
-                ? `🎉 You've finished every music lesson so far — ${m.sets} of ${m.sets}! More are coming.`
+                ? `🎉 You've finished every ${m.label.toLowerCase()} lesson so far — ${m.sets} of ${m.sets}! More are coming.`
                 : `✅ ${m.sets_done} of ${m.sets} lessons done.`}
             </p>
           ) : (
@@ -250,7 +251,7 @@ export default function Summary({ summary, onHome, onMusic }) {
               You need {m.pass_mark} out of {summary.total} to move on. Have another go — you'll know them this time!
             </p>
           )}
-          <button className="btn primary big" onClick={onMusic}>
+          <button className="btn primary big" onClick={() => onCourse(m.course)}>
             {next}
           </button>
           <button className="btn big" onClick={onHome}>

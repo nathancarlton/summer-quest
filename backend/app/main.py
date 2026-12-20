@@ -548,6 +548,18 @@ def start_music(pid: str, body: MusicStart = Body(default=MusicStart()),
         raise HTTPException(403, str(e))
 
 
+# Learning Chemistry: the same fixed-curriculum machinery, for everyone
+# who isn't a music student (no music_ok — a music-only account stays on
+# music). Hand-written questions, so no AI cost and a roomy limit.
+@app.post("/api/v1/players/{pid}/chemistry",
+          dependencies=[Depends(security.rate_limit("chemistry", 3000, 3600))])
+def start_chemistry(pid: str, x_player_token: str = Header(default="")):
+    """Learning Chemistry: five questions of the fixed curriculum — the
+    next lesson, or a random one to review once all are done."""
+    p = _authed_player(pid, x_player_token)
+    return engine.start_course(p, "chemistry")
+
+
 @app.get("/api/v1/players/{pid}/music/lessons")
 def music_lessons(pid: str, x_player_token: str = Header(default="")):
     """Every lesson in order: what it covers, whether it's open yet, best

@@ -3,6 +3,19 @@
 What's new for players and parents, newest first. Summer Quest is a daily
 15-minute learning game for incoming 6th graders.
 
+## December 20, 2026
+
+### Learning Chemistry 🧪
+
+- **A new subject on the home screen.** Tap **Begin Learning Chemistry**,
+  right under today's quest, for a five-question lesson about what things
+  are made of: atoms, elements and molecules, solids, liquids and gases,
+  physical and chemical changes, the parts of an atom, the periodic table,
+  and acids and bases. Six lessons to start, with more to come.
+- **Same rules as music lessons.** The fifth question is the boss, four
+  out of five moves you on, and each question pays XP the first time you
+  get it right. Chemistry doesn't change your quest stats or streak.
+
 ## December 4, 2026
 
 ### For music classes

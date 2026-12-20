@@ -7,22 +7,23 @@ fifth is always the boss (a harder question that puts the set's terms to
 work, worth double).
 
 Each question lists its options with the CORRECT ONE FIRST. They are
-shuffled when a set is served, so position never gives the answer away —
-and so the answer key here is impossible to get out of step with the
-options.
+shuffled when a set is served (see quest/curriculum.py, which holds the
+machinery shared with Learning Chemistry).
 
 To add to the curriculum: append whole sets of five to a unit (or add a
 unit). Don't reorder or renumber existing questions — players' progress is
 stored as "sets completed", and each question's id is how the game knows
 its XP has already been paid.
 """
-import copy
-import random
+from . import curriculum
 
-from . import bank
-
-SET_SIZE = 5
-PASS_MARK = 4  # right answers (of 5) needed to move on to the next set
+KEY = "music"           # session kind, player-record key, question category
+LABEL = "Music"
+EMOJI = "🎵"
+BUTTON = "Begin Learning Music"
+ID_PREFIX = "music-"
+SET_SIZE = curriculum.SET_SIZE
+PASS_MARK = curriculum.PASS_MARK
 
 UNITS = [
     {
@@ -263,54 +264,16 @@ UNITS = [
 
 
 def all_sets():
-    """Every set in curriculum order, each tagged with where it sits."""
-    out = []
-    for unit in UNITS:
-        for i, questions in enumerate(unit["sets"]):
-            out.append({"unit": unit["title"], "unit_key": unit["key"],
-                        "set_in_unit": i + 1, "sets_in_unit": len(unit["sets"]),
-                        "questions": questions})
-    return out
+    return curriculum.all_sets(UNITS)
 
 
 def total_sets():
-    return sum(len(u["sets"]) for u in UNITS)
+    return curriculum.total_sets(UNITS)
 
 
 def serve(set_index):
-    """The questions of one set as servable MC questions: options shuffled,
-    lettered, with the answer letter worked out from the shuffle."""
-    entry = all_sets()[set_index]
-    letters = "ABCD"
-    out = []
-    for src in entry["questions"]:
-        q = copy.deepcopy(src)
-        correct = q["options"][0]
-        options = q["options"][:]
-        random.shuffle(options)
-        out.append({
-            "id": q["id"], "category": "music", "type": "mc",
-            "term": q["term"], "boss": bool(q.get("boss")),
-            "question": q["question"], "passage": None,
-            "options": [f"{letters[i]}. {o}" for i, o in enumerate(options)],
-            "answer": letters[options.index(correct)],
-            "explanation": q["explanation"],
-        })
-    # Same dealing as every other quiz: spread over the letters, no runs.
-    return entry, bank.rotate_answers(out)
+    return curriculum.serve(UNITS, set_index, KEY)
 
 
 def check():
-    """Curriculum sanity: five per set, boss last and only last, four
-    distinct options, unique ids. Raises AssertionError with the culprit."""
-    seen = set()
-    for entry in all_sets():
-        qs = entry["questions"]
-        assert len(qs) == SET_SIZE, f"{entry['unit']} set {entry['set_in_unit']} needs {SET_SIZE} questions"
-        for i, q in enumerate(qs):
-            assert q["id"] not in seen, f"duplicate id {q['id']}"
-            seen.add(q["id"])
-            assert len(q["options"]) == 4 and len(set(q["options"])) == 4, f"{q['id']}: four distinct options"
-            assert bool(q.get("boss")) == (i == SET_SIZE - 1), f"{q['id']}: only the 5th question is the boss"
-            assert q["question"] and q["explanation"], f"{q['id']}: question + explanation"
-    return len(seen)
+    return curriculum.check(UNITS, ID_PREFIX)

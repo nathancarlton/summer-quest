@@ -136,8 +136,10 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ local_date: localDate() }),
     }),
-  // Learning Music: the next five questions of the fixed curriculum.
+  // Learning Music / Learning Chemistry: the next five questions of a
+  // fixed curriculum (or a review lesson once it's all done).
   startMusic: (id) => req(`/api/v1/players/${id}/music`, { method: 'POST' }),
+  startChemistry: (id) => req(`/api/v1/players/${id}/chemistry`, { method: 'POST' }),
   // The music page (/music): Google is the only way in; lessons are chosen
   // from a list and unlock in order on completion ("classroom" rules).
   musicSignIn: (credential) =>

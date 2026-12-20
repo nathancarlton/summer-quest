@@ -32,9 +32,23 @@ export function Hud({ player }) {
   )
 }
 
-export default function Home({ player, active, onStart, onMusic, onExpedition, onLibrary, onStats, onBoard, onPhone, onMail, onTyping, onAdmin, onSwitch }) {
+// A fixed-curriculum course button: where the player is, or "all done".
+function CourseButton({ emoji, label, progress, onClick }) {
+  const mp = progress
+  return (
+    <button className="btn big" onClick={onClick}>
+      {emoji} Begin Learning {label}{' '}
+      {mp && mp.sets_done > 0 && (
+        <span className="muted">
+          {mp.finished_all ? '— all done! Review ✅' : `— lesson ${mp.sets_done + 1} of ${mp.sets}`}
+        </span>
+      )}
+    </button>
+  )
+}
+
+export default function Home({ player, active, onStart, onMusic, onChemistry, onExpedition, onLibrary, onStats, onBoard, onPhone, onMail, onTyping, onAdmin, onSwitch }) {
   const bonus = player.time_bonus_left || 0
-  const mp = player.music_progress
   const unread = player.mail_unread || 0
   const hasActive = active?.active
   return (
@@ -67,7 +81,9 @@ export default function Home({ player, active, onStart, onMusic, onExpedition, o
                   ? 'chapter quiz'
                   : active.kind === 'music'
                     ? 'music lesson'
-                    : 'quest'}!{' '}
+                    : active.kind === 'chemistry'
+                      ? 'chemistry lesson'
+                      : 'quest'}!{' '}
               (Question {Math.min(active.answered + 1, active.total)}/{active.total})
             </button>
           ) : (
@@ -75,14 +91,8 @@ export default function Home({ player, active, onStart, onMusic, onExpedition, o
               <button className="btn primary big" onClick={onStart}>
                 ⚔️ Start today's quest
               </button>
-              <button className="btn big" onClick={onMusic}>
-                🎵 Begin Learning Music{' '}
-                {mp && mp.sets_done > 0 && (
-                  <span className="muted">
-                    {mp.finished_all ? '— all done! Review ✅' : `— lesson ${mp.sets_done + 1} of ${mp.sets}`}
-                  </span>
-                )}
-              </button>
+              <CourseButton emoji="🧪" label="Chemistry" progress={player.chemistry_progress} onClick={onChemistry} />
+              <CourseButton emoji="🎵" label="Music" progress={player.music_progress} onClick={onMusic} />
               <div className="row">
                 <button className="btn grow" onClick={onExpedition}>
                   🧭 Expedition
