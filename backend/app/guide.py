@@ -544,7 +544,12 @@ GUIDE = [
                    "halogens, alkali metals, alkaline earth metals, everyday "
                    "metals (the Latin-symbol ones: Fe, Cu, Ag, Au, Pb…). "
                    "Typed names accept British spellings (aluminium, "
-                   "sulphur, caesium)."]},
+                   "sulphur, caesium).",
+                   "Mixed bag 🎲: last in the list, open once a second set "
+                   "is open. Each round draws ten elements at random from "
+                   "every set the kid has unlocked, so it grows as they do "
+                   "and is different every time. It keeps its own bests "
+                   "and unlocks nothing."]},
             {"q": "How is a drill scored?",
              "a": "The Kahoot formula: each element is worth 1000 points for "
                   "an instant answer, shrinking to 500 at the 10-second "

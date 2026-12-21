@@ -132,6 +132,15 @@ SETS = [
 ]
 SET_BY_KEY = {s["key"]: s for s in SETS}
 
+# The mixed bag: ten elements drawn fresh each round from every set the
+# player has unlocked. Opens once a second set is open (so it's never just
+# set 1 again), sits last in the list, unlocks nothing itself.
+MIXED = {"key": "mixed", "title": "Mixed bag", "emoji": "🎲",
+         "blurb": "Ten elements drawn from every set you've opened — different every time.",
+         "numbers": []}
+MIXED_COUNT = 10
+SET_BY_KEY[MIXED["key"]] = MIXED
+
 
 def _card(num):
     n, sym, name, mass, _ = BY_NUMBER[num]
@@ -147,6 +156,18 @@ def _state(p):
 
 def _unlocked(p, i):
     return i == 0 or SETS[i - 1]["key"] in _state(p)["done"]
+
+
+def _unlocked_sets(p):
+    return [s for i, s in enumerate(SETS) if _unlocked(p, i)]
+
+
+def _mixed_unlocked(p):
+    return len(_unlocked_sets(p)) >= 2
+
+
+def _mixed_pool(p):
+    return sorted({n for s in _unlocked_sets(p) for n in s["numbers"]})
 
 
 def check():
@@ -172,17 +193,16 @@ def check():
 
 def overview(p):
     st = _state(p)
-    return {
-        "first_xp": FIRST_XP, "best_xp": BEST_XP, "max_points": MAX_POINTS,
-        "sets": [
-            {"key": s["key"], "title": s["title"], "emoji": s["emoji"],
-             "blurb": s["blurb"], "count": len(s["numbers"]),
-             "done": s["key"] in st["done"], "unlocked": _unlocked(p, i),
-             "best": {v: st["best"].get(f"{s['key']}:{v}", {}).get("best")
-                      for v in VARIANTS}}
-            for i, s in enumerate(SETS)
-        ],
-    }
+    def row(s, count, unlocked):
+        return {"key": s["key"], "title": s["title"], "emoji": s["emoji"],
+                "blurb": s["blurb"], "count": count,
+                "done": s["key"] in st["done"], "unlocked": unlocked,
+                "best": {v: st["best"].get(f"{s['key']}:{v}", {}).get("best")
+                         for v in VARIANTS}}
+    rows = [row(s, len(s["numbers"]), _unlocked(p, i)) for i, s in enumerate(SETS)]
+    rows.append(row(MIXED, min(MIXED_COUNT, len(_mixed_pool(p))), _mixed_unlocked(p)))
+    return {"first_xp": FIRST_XP, "best_xp": BEST_XP, "max_points": MAX_POINTS,
+            "sets": rows}
 
 
 def _choices(num, game):
@@ -222,12 +242,18 @@ def start(p, set_key, game, inp):
     inp = inp if game != "match" else "match"
     if game != "match" and inp not in INPUTS:
         raise KeyError("no such drill")
-    i = next(i for i, s in enumerate(SETS) if s["key"] == set_key)
-    if not _unlocked(p, i):
-        raise PermissionError("finish the set before this one first")
-    s = SETS[i]
-    nums = s["numbers"][:]
-    random.shuffle(nums)
+    s = SET_BY_KEY[set_key]
+    if set_key == MIXED["key"]:
+        if not _mixed_unlocked(p):
+            raise PermissionError("open a second set first")
+        pool = _mixed_pool(p)
+        nums = random.sample(pool, min(MIXED_COUNT, len(pool)))
+    else:
+        i = SETS.index(s)
+        if not _unlocked(p, i):
+            raise PermissionError("finish the set before this one first")
+        nums = s["numbers"][:]
+        random.shuffle(nums)
     items = [_card(n) for n in nums]
     out = {"set": {"key": s["key"], "title": s["title"], "emoji": s["emoji"]},
            "game": game, "input": inp, "item_limit": ITEM_LIMIT,
@@ -316,7 +342,7 @@ def finish(p, set_key, answers):
         "set": s["title"], "game": game, "input": inp, "score": score,
         "right": right, "total": len(nums), "best": new_best, "xp": xp,
     })
-    i = next(i for i, x in enumerate(SETS) if x["key"] == set_key)
+    i = SETS.index(s) if s in SETS else len(SETS)
     return {
         "score": score, "right": right, "total": len(nums),
         "max_points": MAX_POINTS * len(nums),

@@ -22,6 +22,8 @@ What's new for players and parents, newest first. Summer Quest is a daily
   beat your best. Sets open in order: the first 10 elements, the next 10,
   then the noble gases, halogens, alkali metals, alkaline earth metals and
   everyday metals. Watch out for the made-up element names!
+- **Mixed bag 🎲.** Once you've opened a second set, a mixed set draws ten
+  elements from everything you've unlocked — a new mix every round.
 - **Drill XP.** +20 XP the first time you finish a set, +10 XP each time
   you beat your own best score. Every set, game and answer style keeps its
   own best — typing the noble gases is a different record from picking
