@@ -63,8 +63,12 @@ function About({ info, faqUrl }) {
   )
 }
 
-export default function Connections({ adminKey, fam, onGoFamily }) {
+export default function Connections({ adminKey, fam, onGoFamily, onAsks }) {
   const [data, setData] = useState(null)
+  useEffect(() => {
+    if (data) onAsks?.(data.asks.length)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [toAccept, setToAccept] = useState([])

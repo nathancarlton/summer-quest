@@ -711,8 +711,9 @@ function FamilyPanel({ adminKey, info, onChanged, onNewKey, onPick }) {
       >
         <div className="label">📧 Parent email (optional)</div>
         <p className="muted">
-          Where to tell you when another family invites yours to connect.
-          Only used for that; other families never see it.
+          Where to tell you when another family invites yours to connect, and
+          when one of your kids taps “Ask your adult”. Only used for that;
+          other families never see it.
         </p>
         <div className="row">
           <input
@@ -888,6 +889,12 @@ export default function Admin({ onBack }) {
   const [timedOut, setTimedOut] = useState(false)
 
   const scope = info?.developer ? fam : ''
+  // Kids' "ask your adult" requests waiting: from the family payload, kept
+  // current by the Connect tab as they're dismissed.
+  const [asksPending, setAsksPending] = useState(0)
+  useEffect(() => {
+    setAsksPending(info?.family?.asks_pending || 0)
+  }, [info])
 
   const open = async (k, f = '') => {
     const i = await admin.info(k, f)
@@ -1155,7 +1162,7 @@ export default function Admin({ onBack }) {
             className={`btn grow ${tab === 'connect' ? 'primary' : ''}`}
             onClick={() => setTab('connect')}
           >
-            🤝 Connect
+            🤝 Connect{asksPending > 0 ? ` (${asksPending})` : ''}
           </button>
         )}
         {info.developer && (
@@ -1168,9 +1175,19 @@ export default function Admin({ onBack }) {
         )}
       </div>
       {error && <p className="error">{error}</p>}
+      {asksPending > 0 && tab !== 'connect' && (
+        <button className="btn ask-notice" onClick={() => setTab('connect')}>
+          🙋 {asksPending === 1 ? 'One of your kids is asking' : `${asksPending} requests from your kids`} to connect with a friend — see Connect
+        </button>
+      )}
       {tab === 'guide' && info.developer && <Guide adminKey={key} />}
       {tab === 'connect' && info.family && (
-        <Connections adminKey={key} fam={info.family.id} onGoFamily={() => setTab('family')} />
+        <Connections
+          adminKey={key}
+          fam={info.family.id}
+          onGoFamily={() => setTab('family')}
+          onAsks={setAsksPending}
+        />
       )}
       {tab === 'connect' && !info.family && (
         <div className="card"><p className="muted">Choose a family in “Viewing” to manage its connections.</p></div>

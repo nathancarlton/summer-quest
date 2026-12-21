@@ -133,6 +133,32 @@ def invite_email(from_family, to_family):
     return subject, html_body, text
 
 
+def ask_email(family_name, kid_name, note):
+    """(subject, html, text) for 'your kid asked to connect with a friend'.
+    Goes only to the kid's own family. The kid's note is quoted as text."""
+    faq, app = faq_url(), app_url()
+    subject = f"{kid_name} would like to connect with a friend on Summer Quest"
+    lines = [
+        f"Hello {family_name} —",
+        f"{kid_name} tapped “Ask your adult” in Summer Quest and wrote: “{note}”",
+        "Kids can't connect families themselves — only a parent can, and "
+        "only with the other family's parent agreeing too. If you know the "
+        "family, open Summer Quest, tap Parent zone, sign in, and use the "
+        "Connect tab to invite them. If not, there's nothing you need to do; "
+        "the request simply waits there until you dismiss it.",
+        "A kid can ask once a day.",
+    ]
+    link = lambda url, label: (f"<a href=\"{html.escape(url, quote=True)}\">"
+                               f"{html.escape(label)}</a>")
+    closing = []
+    if app:
+        closing.append(link(app, "Open Summer Quest"))
+    closing.append("Questions? " + link(faq, "Read the parents' FAQ") + ".")
+    text = "\n\n".join(lines + ([f"Open Summer Quest: {app}"] if app else [])
+                        + [f"Parents' FAQ: {faq}"])
+    return subject, _wrap(subject, lines, closing=closing), text
+
+
 def accepted_email(by_family, to_family):
     subject = f"{by_family} accepted your Summer Quest invitation"
     lines = [

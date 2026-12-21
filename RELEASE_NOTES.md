@@ -29,6 +29,15 @@ What's new for players and parents, newest first. Summer Quest is a daily
   own best — typing the noble gases is a different record from picking
   them from a list.
 
+### For parents
+
+- **You'll know when your kid asks to connect with a friend.** If you've
+  added a parent email in the Parent zone's Family tab, you get an email
+  with their note the moment they tap “Ask your adult”. The Parent zone
+  link on their home screen also shows that a request is waiting, and the
+  Parent zone itself shows a notice and a count on the Connect tab until
+  you act on it or dismiss it.
+
 ### Mini-bosses 👺
 
 - **Something's waiting halfway.** Quests and lessons now have a mini-boss

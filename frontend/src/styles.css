@@ -2226,3 +2226,12 @@ select {
     width: 84px;
   }
 }
+
+/* ─── Parent Zone: kids' requests waiting ─── */
+.ask-notice {
+  background: var(--gold-bg);
+  border-color: var(--gold-border);
+  color: var(--gold-ink);
+  font-weight: 600;
+  text-align: left;
+}

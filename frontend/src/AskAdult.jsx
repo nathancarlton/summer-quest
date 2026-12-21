@@ -9,6 +9,7 @@ export default function AskAdult({ player, waitSeconds }) {
   const [note, setNote] = useState('')
   const [state, setState] = useState(waitSeconds > 0 ? 'waiting' : 'idle') // idle | busy | sent | waiting
   const [error, setError] = useState('')
+  const [emailed, setEmailed] = useState(false)
 
   const send = async (e) => {
     e.preventDefault()
@@ -16,7 +17,8 @@ export default function AskAdult({ player, waitSeconds }) {
     setState('busy')
     setError('')
     try {
-      await api.askConnect(player.id, note.trim())
+      const r = await api.askConnect(player.id, note.trim())
+      setEmailed(!!r.emailed)
       setState('sent')
     } catch (err) {
       setError(err.message)
@@ -25,7 +27,11 @@ export default function AskAdult({ player, waitSeconds }) {
   }
 
   if (state === 'sent')
-    return <p className="bonus-done">📨 Sent to your grown-up! They'll see it in the Parent Zone.</p>
+    return (
+      <p className="bonus-done">
+        📨 Sent to your grown-up! They'll see it in the Parent Zone{emailed ? ' — and we emailed them too' : ''}.
+      </p>
+    )
   if (state === 'waiting')
     return (
       <p className="muted ask-adult">

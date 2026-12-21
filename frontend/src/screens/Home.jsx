@@ -144,6 +144,9 @@ export default function Home({ player, active, onStart, onMusic, onChemistry, on
         <a href="/about.html" target="_blank" rel="noopener">ℹ️ About this game</a>
         <button className="link foot-link-btn" onClick={onAdmin}>
           🔧 Parent zone
+          {player.family_asks > 0 && (
+            <span className="mail-badge"> 🙋 {player.family_asks} request{player.family_asks === 1 ? '' : 's'} for a grown-up</span>
+          )}
         </button>
       </p>
     </div>

@@ -199,11 +199,17 @@ GUIDE = [
                   "the very next message or call. Old conversations stay "
                   "readable to each kid's own parent."},
             {"q": "What is “Ask your adult”?",
-             "a": "A button at the bottom of a kid's Messages screen. The kid "
-                  "types who they'd like to connect with; it goes ONLY to their "
-                  "own parents, at the top of the Connect tab. Once per 24 "
-                  "hours per kid. Kids never see the list of families and can't "
-                  "connect anyone."},
+             "a": ["A button at the bottom of a kid's Messages screen. The kid "
+                   "types who they'd like to connect with; it goes ONLY to their "
+                   "own parents. Once per 24 hours per kid. Kids never see the "
+                   "list of families and can't connect anyone.",
+                   "How parents find out: (1) if the family has a parent email "
+                   "on file (Family tab) and outgoing email is configured, the "
+                   "parent is emailed at once, with the kid's note; (2) the "
+                   "kid's home screen shows “🙋 1 request for a grown-up” next "
+                   "to the Parent zone link; (3) in the Parent Zone a yellow "
+                   "notice sits above the tabs and the Connect tab shows a "
+                   "count, until the request is dismissed or acted on."]},
             {"q": "Can I manage a family's connections as developer?",
              "a": "Yes — pick the family in “Viewing”, then the Connect tab acts "
                   "as that family. With “All families” selected there is "

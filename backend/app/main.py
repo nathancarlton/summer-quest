@@ -761,7 +761,12 @@ def ask_connect(pid: str, body: AskBody, x_player_token: str = Header(default=""
         connections.ask(p, body.note)
     except ValueError as e:
         raise HTTPException(409, str(e))
-    return {"ok": True, "ask_wait_seconds": connections.ask_wait_seconds(p)}
+    # Tell the parents, if the family has an email on file (never blocks).
+    fam = families.get(families.family_of(p))
+    emailed = bool(fam and fam.get("parent_email") and mailer.send(
+        fam["parent_email"], *mailer.ask_email(fam["name"], p["name"], body.note)))
+    return {"ok": True, "emailed": emailed,
+            "ask_wait_seconds": connections.ask_wait_seconds(p)}
 
 
 # ─── Typing Practice ─────────────────────────────────────────────────────────
@@ -980,6 +985,8 @@ def _family_payload(fam):
         "parent_google": fam.get("parent_google", []),
         "parent_email": fam.get("parent_email", ""),
         "players": _roster(fam["id"]),
+        # Kids' "ask your adult" requests waiting in the Connect tab.
+        "asks_pending": len(connections.asks_for(fam["id"])),
     }
 
 

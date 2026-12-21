@@ -251,6 +251,9 @@ def public_player(p):
         p.pop(key, None)  # internal bookkeeping; the summary above is enough
     # "Ask your adult" (to connect with a friend's family) is once a day.
     p["ask_wait_seconds"] = connections.ask_wait_seconds(p)
+    # Requests from this family's kids still waiting for a parent — shown
+    # on the Parent zone link so a grown-up glancing at the device sees it.
+    p["family_asks"] = len(connections.asks_for(families.family_of(p)))
     p.pop("asked_connect_at", None)
     p.pop("last_done", None)  # the retry copy of the last summary — internal
     p.pop("family_id", None)
