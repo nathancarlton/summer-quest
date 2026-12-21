@@ -23,7 +23,9 @@ What's new for players and parents, newest first. Summer Quest is a daily
   then the noble gases, halogens, alkali metals, alkaline earth metals and
   everyday metals. Watch out for the made-up element names!
 - **Drill XP.** +20 XP the first time you finish a set, +10 XP each time
-  you beat your own best score.
+  you beat your own best score. Every set, game and answer style keeps its
+  own best — typing the noble gases is a different record from picking
+  them from a list.
 
 ### Mini-bosses 👺
 

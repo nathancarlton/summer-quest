@@ -22,8 +22,12 @@ than the times claim. The key the browser gets is the periodic table, which
 is not a secret; a kid who reads the network tab to win a flash-card game
 has learned the elements.
 
+Personal bests are kept per set, per game AND per input mode (typing a
+name is harder than picking it), under the keys "set:match",
+"set:names:mc", "set:names:type", "set:symbols:mc", "set:symbols:type".
+
 Player field:
-  elements  {"done": [set keys finished], "best": {"set:game": {best, last, tries}},
+  elements  {"done": [set keys finished], "best": {record key: {best, last, tries}},
              "run": {set, game, input, at, items}}
 """
 import random
@@ -39,6 +43,12 @@ MAX_RUN_SECONDS = 20 * 60
 
 GAMES = ("match", "names", "symbols")
 INPUTS = ("mc", "type")
+# Every kind of round a set can be played as — each with its own best.
+VARIANTS = ("match", "names:mc", "names:type", "symbols:mc", "symbols:type")
+
+
+def record_key(set_key, game, inp):
+    return f"{set_key}:{game}" if game == "match" else f"{set_key}:{game}:{inp}"
 
 # number, symbol, name, atomic mass, a MADE-UP decoy name that carries the
 # symbol's letters (for the multiple-choice name game, so "Na" tempts with
@@ -168,8 +178,8 @@ def overview(p):
             {"key": s["key"], "title": s["title"], "emoji": s["emoji"],
              "blurb": s["blurb"], "count": len(s["numbers"]),
              "done": s["key"] in st["done"], "unlocked": _unlocked(p, i),
-             "best": {g: st["best"].get(f"{s['key']}:{g}", {}).get("best")
-                      for g in GAMES}}
+             "best": {v: st["best"].get(f"{s['key']}:{v}", {}).get("best")
+                      for v in VARIANTS}}
             for i, s in enumerate(SETS)
         ],
     }
@@ -288,8 +298,7 @@ def finish(p, set_key, answers):
         right += int(ok)
         rows.append({"number": n, "symbol": BY_NUMBER[n][1], "name": BY_NUMBER[n][2],
                      "correct": ok, "points": pts})
-    key = f"{set_key}:{game}"
-    rec = st["best"].setdefault(key, {"tries": 0})
+    rec = st["best"].setdefault(record_key(set_key, game, inp), {"tries": 0})
     rec["tries"] += 1
     rec["last"] = score
     prev_best = rec.get("best")

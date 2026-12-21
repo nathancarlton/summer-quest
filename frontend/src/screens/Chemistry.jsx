@@ -102,6 +102,12 @@ export default function Chemistry({ player, onPlayer, onLessons, onBack }) {
   if (game) {
     const g = gameOf(game)
     const needsInput = game !== 'match'
+    // Bests are kept per set, per game and per input mode.
+    const bestLine = (s) =>
+      game === 'match'
+        ? s.best.match != null && `⭐ ${s.best.match}`
+        : (s.best[`${game}:mc`] != null || s.best[`${game}:type`] != null) &&
+          `🔘 ${s.best[`${game}:mc`] ?? '–'} · ⌨️ ${s.best[`${game}:type`] ?? '–'}`
     return (
       <div className="shell">
         {top(`${g.emoji} ${g.title}`, () => { setGame(null); setSet(null) })}
@@ -119,13 +125,17 @@ export default function Chemistry({ player, onPlayer, onLessons, onBack }) {
                 >
                   <span className="player-name">{s.emoji} {s.title}</span>
                   <span className="player-meta">
-                    {s.best[game] != null ? `⭐ ${s.best[game]}` : s.unlocked ? `${s.count} elements` : '🔒'}
+                    {bestLine(s) || (s.unlocked ? `${s.count} elements` : '🔒')}
                   </span>
                 </button>
                 {needsInput && set === s.key && (
                   <div className="row el-input-row">
-                    <button className="btn grow" onClick={() => begin(s.key, 'mc')}>🔘 Multiple choice</button>
-                    <button className="btn grow" onClick={() => begin(s.key, 'type')}>⌨️ Type it in</button>
+                    <button className="btn grow" onClick={() => begin(s.key, 'mc')}>
+                      🔘 Multiple choice{s.best[`${game}:mc`] != null && <span className="muted"> · best {s.best[`${game}:mc`]}</span>}
+                    </button>
+                    <button className="btn grow" onClick={() => begin(s.key, 'type')}>
+                      ⌨️ Type it in{s.best[`${game}:type`] != null && <span className="muted"> · best {s.best[`${game}:type`]}</span>}
+                    </button>
                   </div>
                 )}
               </div>
